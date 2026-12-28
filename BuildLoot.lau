@@ -1,182 +1,147 @@
-
--- BUILD LOOT AUTO V3
+-- SUPER POWERS MENU
+-- O'zing yaratgan Roblox Studio o'yining uchun
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
-local SPEED = 48
-local speedEnabled = true
-
-local games = {
-    "Bomb Tag",
-    "Shopping Spree",
-    "Juggernaut",
-    "King of the Hill",
-    "Risk Taker",
-    "Defend Against Zombies",
-    "Zombie Hunter",
-    "Stand Your Ground",
-    "Egg Hunt",
-    "Egg Guardian"
-}
-
-local active = {}
+local noclip = false
+local shield = false
+local antiFall = false
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "BuildLootAuto"
+gui.Name = "SuperPowers"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
-local main = Instance.new("Frame")
-main.Size = UDim2.fromOffset(310,450)
-main.Position = UDim2.new(0.5,-155,0.5,-225)
-main.BackgroundColor3 = Color3.fromRGB(25,25,35)
-main.BorderSizePixel = 0
-main.Parent = gui
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(230, 190)
+frame.Position = UDim2.new(0.5, -115, 0.5, -95)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+frame.Active = true
+frame.Parent = gui
 
-Instance.new("UICorner",main).CornerRadius =
-    UDim.new(0,12)
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
 
-local header = Instance.new("TextButton")
-header.Size = UDim2.new(1,0,0,45)
-header.BackgroundColor3 = Color3.fromRGB(90,50,160)
-header.Text = "BUILD LOOT AUTO"
-header.TextColor3 = Color3.new(1,1,1)
-header.Font = Enum.Font.GothamBold
-header.TextSize = 18
-header.Parent = main
+local title = Instance.new("TextButton")
+title.Size = UDim2.new(1, 0, 0, 40)
+title.Text = "SUPER POWERS  ↕"
+title.TextColor3 = Color3.new(1,1,1)
+title.BackgroundColor3 = Color3.fromRGB(55, 75, 130)
+title.Parent = frame
 
-local speedButton = Instance.new("TextButton")
-speedButton.Position = UDim2.fromOffset(10,55)
-speedButton.Size = UDim2.new(1,-20,0,35)
-speedButton.BackgroundColor3 = Color3.fromRGB(35,130,80)
-speedButton.Text = "AUTO RUN 3X : ON"
-speedButton.TextColor3 = Color3.new(1,1,1)
-speedButton.Font = Enum.Font.GothamBold
-speedButton.Parent = main
+Instance.new("UICorner", title)
 
-Instance.new("UICorner",speedButton).CornerRadius =
-    UDim.new(0,7)
+-- Ko'chiriladigan menyu
+local dragging, dragStart, startPos
 
-local function setSpeed(character)
-    local humanoid = character:WaitForChild("Humanoid")
-    humanoid.WalkSpeed = speedEnabled and SPEED or 16
-end
-
-if player.Character then
-    setSpeed(player.Character)
-end
-
-player.CharacterAdded:Connect(setSpeed)
-
-speedButton.MouseButton1Click:Connect(function()
-    speedEnabled = not speedEnabled
-
-    speedButton.Text = speedEnabled
-        and "AUTO RUN 3X : ON"
-        or "AUTO RUN 3X : OFF"
-
-    speedButton.BackgroundColor3 = speedEnabled
-        and Color3.fromRGB(35,130,80)
-        or Color3.fromRGB(130,45,45)
-
-    if player.Character then
-        setSpeed(player.Character)
-    end
-end)
-
-local list = Instance.new("ScrollingFrame")
-list.Position = UDim2.fromOffset(10,100)
-list.Size = UDim2.new(1,-20,1,-110)
-list.BackgroundTransparency = 1
-list.ScrollBarThickness = 5
-list.CanvasSize = UDim2.fromOffset(0,#games*43)
-list.Parent = main
-
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0,5)
-layout.Parent = list
-
-for _,name in ipairs(games) do
-    active[name] = false
-
-    local row = Instance.new("Frame")
-    row.Size = UDim2.new(1,-5,0,38)
-    row.BackgroundColor3 = Color3.fromRGB(45,45,60)
-    row.Parent = list
-
-    Instance.new("UICorner",row).CornerRadius =
-        UDim.new(0,7)
-
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1,-85,1,0)
-    label.Position = UDim2.fromOffset(8,0)
-    label.BackgroundTransparency = 1
-    label.Text = name
-    label.TextColor3 = Color3.new(1,1,1)
-    label.Font = Enum.Font.Gotham
-    label.TextSize = 13
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = row
-
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.fromOffset(65,28)
-    button.Position = UDim2.new(1,-72,0,5)
-    button.Text = "OFF"
-    button.BackgroundColor3 = Color3.fromRGB(170,45,45)
-    button.TextColor3 = Color3.new(1,1,1)
-    button.Font = Enum.Font.GothamBold
-    button.Parent = row
-
-    Instance.new("UICorner",button).CornerRadius =
-        UDim.new(0,6)
-
-    button.MouseButton1Click:Connect(function()
-        active[name] = not active[name]
-
-        button.Text = active[name] and "ON" or "OFF"
-        button.BackgroundColor3 = active[name]
-            and Color3.fromRGB(35,170,85)
-            or Color3.fromRGB(170,45,45)
-
-        print(name,active[name])
-    end)
-end
-
--- DRAG MENU
-
-local dragging = false
-local dragStart
-local startPosition
-
-header.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
         dragStart = input.Position
-        startPosition = main.Position
+        startPos = frame.Position
     end
 end)
 
 UIS.InputChanged:Connect(function(input)
-    if dragging and input.UserInputType ==
-        Enum.UserInputType.MouseMovement then
-
-        local delta = input.Position-dragStart
-
-        main.Position = UDim2.new(
-            startPosition.X.Scale,
-            startPosition.X.Offset+delta.X,
-            startPosition.Y.Scale,
-            startPosition.Y.Offset+delta.Y
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
         )
     end
 end)
 
 UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
         dragging = false
     end
 end)
 
-print("BUILD LOOT AUTO V3 LOADED!")
+local function button(text, y)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0.85, 0, 0, 35)
+    b.Position = UDim2.new(0.075, 0, 0, y)
+    b.BackgroundColor3 = Color3.fromRGB(65, 65, 85)
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Text = text .. ": OFF"
+    b.Parent = frame
+    Instance.new("UICorner", b)
+    return b
+end
+
+local b1 = button("SHIELD", 50)
+local b2 = button("NOCLIP", 95)
+local b3 = button("ANTI FALL", 140)
+
+local function getCharacter()
+    return player.Character
+end
+
+b1.MouseButton1Click:Connect(function()
+    shield = not shield
+    b1.Text = "SHIELD: " .. (shield and "ON" or "OFF")
+end)
+
+b2.MouseButton1Click:Connect(function()
+    noclip = not noclip
+    b2.Text = "NOCLIP: " .. (noclip and "ON" or "OFF")
+end)
+
+b3.MouseButton1Click:Connect(function()
+    antiFall = not antiFall
+    b3.Text = "ANTI FALL: " .. (antiFall and "ON" or "OFF")
+end)
+
+-- Noclip va himoya boshqaruvi
+RunService.Stepped:Connect(function()
+    local character = getCharacter()
+    if not character then return end
+
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then
+            if noclip then
+                part.CanCollide = false
+            end
+        end
+    end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if humanoid and antiFall then
+        humanoid:SetStateEnabled(
+            Enum.HumanoidStateType.FallingDown, false
+        )
+        humanoid:SetStateEnabled(
+            Enum.HumanoidStateType.Ragdoll, false
+        )
+    end
+end)
+
+-- ForceField himoyasi: faqat o'z o'yining serverida
+local function setupShield(character)
+    local old = character:FindFirstChild("SuperShield")
+    if old then old:Destroy() end
+
+    if shield then
+        local ff = Instance.new("ForceField")
+        ff.Name = "SuperShield"
+        ff.Parent = character
+    end
+end
+
+player.CharacterAdded:Connect(function(character)
+    task.wait(1)
+    setupShield(character)
+end)
+
+b1.MouseButton1Click:Connect(function()
+    local character = getCharacter()
+    if character then setupShield(character) end
+end)
