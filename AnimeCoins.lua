@@ -1,10 +1,9 @@
-
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 
-local Store = DataStoreService:GetDataStore("AnimeCoins_V1")
+local Store = DataStoreService:GetDataStore("AnimeCoins_V2")
 
-local function loadCoins(player)
+local function createPlayer(player)
     local stats = Instance.new("Folder")
     stats.Name = "leaderstats"
     stats.Parent = player
@@ -15,13 +14,15 @@ local function loadCoins(player)
     coins.Parent = stats
 
     local success, data = pcall(function()
-        return Store:GetAsync("Player_" .. player.UserId)
+        return Store:GetAsync("User_" .. player.UserId)
     end)
 
-    if success and type(data) == "number" then
-        coins.Value = data
-    elseif not success then
-        warn("Coin yuklashda xato: " .. player.Name)
+    if success then
+        if typeof(data) == "number" then
+            coins.Value = data
+        end
+    else
+        warn("Coin yuklanmadi: " .. tostring(data))
     end
 
     task.spawn(function()
@@ -34,27 +35,28 @@ local function loadCoins(player)
     end)
 end
 
-local function saveCoins(player)
+local function savePlayer(player)
     local stats = player:FindFirstChild("leaderstats")
     local coins = stats and stats:FindFirstChild("Coins")
+
     if not coins then return end
 
     local success, err = pcall(function()
-        Store:UpdateAsync("Player_" .. player.UserId, function()
+        Store:UpdateAsync("User_" .. player.UserId, function(oldValue)
             return coins.Value
         end)
     end)
 
     if not success then
-        warn("Coin saqlashda xato: " .. tostring(err))
+        warn("Coin saqlash xatosi: " .. tostring(err))
     end
 end
 
-Players.PlayerAdded:Connect(loadCoins)
-Players.PlayerRemoving:Connect(saveCoins)
+Players.PlayerAdded:Connect(createPlayer)
+Players.PlayerRemoving:Connect(savePlayer)
 
 game:BindToClose(function()
     for _, player in ipairs(Players:GetPlayers()) do
-        saveCoins(player)
+        savePlayer(player)
     end
 end)
