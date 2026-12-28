@@ -1,116 +1,46 @@
-
 local Players = game:GetService("Players")
-local UIS = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local player = Players.LocalPlayer
-local event = ReplicatedStorage:WaitForChild("InvisibleEvent")
+local event = Instance.new("RemoteEvent")
+event.Name = "InvisibleEvent"
+event.Parent = ReplicatedStorage
 
-local noclip = false
-local invisible = false
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "PowerMenu"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
-
-local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(230, 135)
-frame.Position = UDim2.fromOffset(30, 150)
-frame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-frame.Parent = gui
-
-Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
-
-local title = Instance.new("TextButton")
-title.Size = UDim2.new(1, 0, 0, 35)
-title.Text = "POWER MENU"
-title.BackgroundColor3 = Color3.fromRGB(60, 80, 120)
-title.TextColor3 = Color3.new(1,1,1)
-title.Parent = frame
-
-local function makeButton(name, y, callback)
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(1, -20, 0, 38)
-	b.Position = UDim2.fromOffset(10, y)
-	b.BackgroundColor3 = Color3.fromRGB(65,65,75)
-	b.TextColor3 = Color3.new(1,1,1)
-	b.Text = name .. " : OFF"
-	b.Parent = frame
-
-	local active = false
-
-	b.MouseButton1Click:Connect(function()
-		active = not active
-		b.Text = name .. (active and " : ON" or " : OFF")
-		callback(active)
-	end)
-end
-
-makeButton("NOCLIP", 45, function(on)
-	noclip = on
-end)
-
-makeButton("INVISIBLE", 90, function(on)
-	invisible = on
-	event:FireServer(on)
-end)
-
--- Noclip
-task.spawn(function()
-	while true do
-		task.wait(0.1)
-		local character = player.Character
-
-		if character then
-			for _, part in ipairs(character:GetDescendants()) do
-				if part:IsA("BasePart") then
-					if part:GetAttribute("OldCollision") == nil then
-						part:SetAttribute("OldCollision", part.CanCollide)
-					end
-
-					if noclip then
-						part.CanCollide = false
-					else
-						part.CanCollide = part:GetAttribute("OldCollision")
-					end
+local function setInvisible(character, enabled)
+	for _, obj in ipairs(character:GetDescendants()) do
+		if obj:IsA("BasePart") then
+			if enabled then
+				if obj:GetAttribute("OldTransparency") == nil then
+					obj:SetAttribute("OldTransparency", obj.Transparency)
+				end
+				obj.Transparency = 1
+			else
+				local old = obj:GetAttribute("OldTransparency")
+				if old ~= nil then
+					obj.Transparency = old
+					obj:SetAttribute("OldTransparency", nil)
+				end
+			end
+		elseif obj:IsA("Decal") then
+			if enabled then
+				if obj:GetAttribute("OldTransparency") == nil then
+					obj:SetAttribute("OldTransparency", obj.Transparency)
+				end
+				obj.Transparency = 1
+			else
+				local old = obj:GetAttribute("OldTransparency")
+				if old ~= nil then
+					obj.Transparency = old
+					obj:SetAttribute("OldTransparency", nil)
 				end
 			end
 		end
 	end
-end)
+end
 
--- Menyuni surish
-local dragging = false
-local dragStart, startPos
-
-title.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		dragging = true
-		dragStart = input.Position
-		startPos = frame.Position
+event.OnServerEvent:Connect(function(player, enabled)
+	if typeof(enabled) ~= "boolean" then return end
+	local character = player.Character
+	if character then
+		setInvisible(character, enabled)
 	end
-end)
-
-UIS.InputChanged:Connect(function(input)
-	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-		local delta = input.Position - dragStart
-		frame.Position = UDim2.new(
-			startPos.X.Scale, startPos.X.Offset + delta.X,
-			startPos.Y.Scale, startPos.Y.Offset + delta.Y
-		)
-	end
-end)
-
-UIS.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		dragging = false
-	end
-end)
-
-player.CharacterAdded:Connect(function()
-	task.wait(1)
-	noclip = false
-	invisible = false
-	event:FireServer(false)
 end)
