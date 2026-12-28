@@ -10,7 +10,7 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(230, 190)
+frame.Size = UDim2.fromOffset(240, 240)
 frame.Position = UDim2.fromOffset(30, 150)
 frame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
 frame.Parent = gui
@@ -27,7 +27,8 @@ title.Parent = frame
 local states = {
 	Noclip = false,
 	Heal = false,
-	AntiKnockback = false
+	AntiKnockback = false,
+	SlowWalk = false
 }
 
 local function button(name, y, callback)
@@ -52,12 +53,16 @@ button("NOCLIP", 45, function(on)
 	states.Noclip = on
 end)
 
-button("FAST HEAL", 90, function(on)
+button("FAST HEAL", 85, function(on)
 	states.Heal = on
 end)
 
-button("ANTI-KNOCKBACK", 135, function(on)
+button("ANTI-KNOCKBACK", 125, function(on)
 	states.AntiKnockback = on
+end)
+
+button("SLOW WALK", 165, function(on)
+	states.SlowWalk = on
 end)
 
 -- Menyuni surish
@@ -113,6 +118,15 @@ task.spawn(function()
 			if states.AntiKnockback then
 				humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
 				humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+			else
+				humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+				humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
+			end
+
+			if states.SlowWalk then
+				humanoid.WalkSpeed = 6
+			else
+				humanoid.WalkSpeed = 16
 			end
 		end
 	end
