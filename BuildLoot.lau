@@ -1,46 +1,129 @@
+
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 
-local event = Instance.new("RemoteEvent")
-event.Name = "InvisibleEvent"
-event.Parent = ReplicatedStorage
+local player = Players.LocalPlayer
 
-local function setInvisible(character, enabled)
-	for _, obj in ipairs(character:GetDescendants()) do
-		if obj:IsA("BasePart") then
-			if enabled then
-				if obj:GetAttribute("OldTransparency") == nil then
-					obj:SetAttribute("OldTransparency", obj.Transparency)
-				end
-				obj.Transparency = 1
-			else
-				local old = obj:GetAttribute("OldTransparency")
-				if old ~= nil then
-					obj.Transparency = old
-					obj:SetAttribute("OldTransparency", nil)
-				end
-			end
-		elseif obj:IsA("Decal") then
-			if enabled then
-				if obj:GetAttribute("OldTransparency") == nil then
-					obj:SetAttribute("OldTransparency", obj.Transparency)
-				end
-				obj.Transparency = 1
-			else
-				local old = obj:GetAttribute("OldTransparency")
-				if old ~= nil then
-					obj.Transparency = old
-					obj:SetAttribute("OldTransparency", nil)
-				end
+local noclip = false
+local superJump = false
+local normalJumpPower = 50
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "PowerMenu"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 190, 0, 155)
+frame.Position = UDim2.new(0, 30, 0, 150)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+frame.Parent = gui
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 35)
+title.Text = "POWER MENU"
+title.TextColor3 = Color3.new(1,1,1)
+title.BackgroundColor3 = Color3.fromRGB(45,45,55)
+title.Parent = frame
+
+local function makeButton(name, position)
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(1, -20, 0, 42)
+	button.Position = position
+	button.BackgroundColor3 = Color3.fromRGB(70,70,80)
+	button.TextColor3 = Color3.new(1,1,1)
+	button.TextSize = 16
+	button.Text = name .. ": OFF"
+	button.Parent = frame
+	return button
+end
+
+local noclipButton = makeButton(
+	"NOCLIP",
+	UDim2.new(0,10,0,45)
+)
+
+local jumpButton = makeButton(
+	"SUPER JUMP",
+	UDim2.new(0,10,0,95)
+)
+
+noclipButton.MouseButton1Click:Connect(function()
+	noclip = not noclip
+	noclipButton.Text = "NOCLIP: " .. (noclip and "ON" or "OFF")
+end)
+
+jumpButton.MouseButton1Click:Connect(function()
+	superJump = not superJump
+	jumpButton.Text = "SUPER JUMP: " .. (superJump and "ON" or "OFF")
+end)
+
+RunService.Stepped:Connect(function()
+	local character = player.Character
+	if character and noclip then
+		for _, part in ipairs(character:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
 			end
 		end
 	end
+end)
+
+local function setupCharacter(character)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.UseJumpPower = true
+	humanoid.JumpPower = normalJumpPower
+
+	humanoid:GetPropertyChangedSignal("JumpPower"):Connect(function()
+		if not superJump then
+			normalJumpPower = humanoid.JumpPower
+		end
+	end)
 end
 
-event.OnServerEvent:Connect(function(player, enabled)
-	if typeof(enabled) ~= "boolean" then return end
+player.CharacterAdded:Connect(setupCharacter)
+
+if player.Character then
+	setupCharacter(player.Character)
+end
+
+RunService.Heartbeat:Connect(function()
 	local character = player.Character
-	if character then
-		setInvisible(character, enabled)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+	if humanoid then
+		humanoid.JumpPower = superJump and 120 or normalJumpPower
+	end
+end)
+
+-- Menyuni sichqoncha bilan surish
+local dragging = false
+local dragStart
+local startPos
+
+title.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = frame.Position
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local delta = input.Position - dragStart
+		frame.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = false
 	end
 end)
