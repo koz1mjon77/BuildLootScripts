@@ -1,147 +1,52 @@
--- SUPER POWERS MENU
--- O'zing yaratgan Roblox Studio o'yining uchun
+-- SUPER POWERS ALL IN ONE
+-- Roblox Studio | ServerScriptService
 
 local Players = game:GetService("Players")
-local UIS = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
 
-local player = Players.LocalPlayer
-local noclip = false
-local shield = false
-local antiFall = false
+local function setupPlayer(player)
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "SuperPowers"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
+    local function setupCharacter(character)
+        local humanoid = character:WaitForChild("Humanoid")
 
-local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(230, 190)
-frame.Position = UDim2.new(0.5, -115, 0.5, -95)
-frame.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
-frame.Active = true
-frame.Parent = gui
-
-Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
-
-local title = Instance.new("TextButton")
-title.Size = UDim2.new(1, 0, 0, 40)
-title.Text = "SUPER POWERS  ↕"
-title.TextColor3 = Color3.new(1,1,1)
-title.BackgroundColor3 = Color3.fromRGB(55, 75, 130)
-title.Parent = frame
-
-Instance.new("UICorner", title)
-
--- Ko'chiriladigan menyu
-local dragging, dragStart, startPos
-
-title.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = frame.Position
-    end
-end)
-
-UIS.InputChanged:Connect(function(input)
-    if dragging and (
-        input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch
-    ) then
-        local delta = input.Position - dragStart
-        frame.Position = UDim2.new(
-            startPos.X.Scale, startPos.X.Offset + delta.X,
-            startPos.Y.Scale, startPos.Y.Offset + delta.Y
-        )
-    end
-end)
-
-UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = false
-    end
-end)
-
-local function button(text, y)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(0.85, 0, 0, 35)
-    b.Position = UDim2.new(0.075, 0, 0, y)
-    b.BackgroundColor3 = Color3.fromRGB(65, 65, 85)
-    b.TextColor3 = Color3.new(1,1,1)
-    b.Text = text .. ": OFF"
-    b.Parent = frame
-    Instance.new("UICorner", b)
-    return b
-end
-
-local b1 = button("SHIELD", 50)
-local b2 = button("NOCLIP", 95)
-local b3 = button("ANTI FALL", 140)
-
-local function getCharacter()
-    return player.Character
-end
-
-b1.MouseButton1Click:Connect(function()
-    shield = not shield
-    b1.Text = "SHIELD: " .. (shield and "ON" or "OFF")
-end)
-
-b2.MouseButton1Click:Connect(function()
-    noclip = not noclip
-    b2.Text = "NOCLIP: " .. (noclip and "ON" or "OFF")
-end)
-
-b3.MouseButton1Click:Connect(function()
-    antiFall = not antiFall
-    b3.Text = "ANTI FALL: " .. (antiFall and "ON" or "OFF")
-end)
-
--- Noclip va himoya boshqaruvi
-RunService.Stepped:Connect(function()
-    local character = getCharacter()
-    if not character then return end
-
-    for _, part in ipairs(character:GetDescendants()) do
-        if part:IsA("BasePart") then
-            if noclip then
-                part.CanCollide = false
-            end
+        -- SHIELD
+        if not character:FindFirstChild("SuperShield") then
+            local ff = Instance.new("ForceField")
+            ff.Name = "SuperShield"
+            ff.Parent = character
         end
-    end
 
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if humanoid and antiFall then
+        -- ANTI FALL
         humanoid:SetStateEnabled(
             Enum.HumanoidStateType.FallingDown, false
         )
         humanoid:SetStateEnabled(
             Enum.HumanoidStateType.Ragdoll, false
         )
+
+        -- FAST HEAL
+        task.spawn(function()
+            while humanoid.Parent and humanoid.Health > 0 do
+                task.wait(0.2)
+                humanoid.Health = math.min(
+                    humanoid.Health + 10,
+                    humanoid.MaxHealth
+                )
+            end
+        end)
     end
-end)
 
--- ForceField himoyasi: faqat o'z o'yining serverida
-local function setupShield(character)
-    local old = character:FindFirstChild("SuperShield")
-    if old then old:Destroy() end
+    player.CharacterAdded:Connect(setupCharacter)
 
-    if shield then
-        local ff = Instance.new("ForceField")
-        ff.Name = "SuperShield"
-        ff.Parent = character
+    if player.Character then
+        setupCharacter(player.Character)
     end
 end
 
-player.CharacterAdded:Connect(function(character)
-    task.wait(1)
-    setupShield(character)
-end)
+Players.PlayerAdded:Connect(setupPlayer)
 
-b1.MouseButton1Click:Connect(function()
-    local character = getCharacter()
-    if character then setupShield(character) end
-end)
+for _, player in ipairs(Players:GetPlayers()) do
+    setupPlayer(player)
+end
+
+-- Bu bitta Script ichida ishlaydigan himoya va jon tiklash tizimi.
+-- Noclip uchun alohida client boshqaruvi kerak.
