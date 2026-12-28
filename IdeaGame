@@ -1,0 +1,142 @@
+
+-- SURVIVE YOUR IDEAS
+-- Bitta Script: ServerScriptService
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local event = ReplicatedStorage:FindFirstChild("SpawnIdea")
+
+if not event then
+    event = Instance.new("RemoteEvent")
+    event.Name = "SpawnIdea"
+    event.Parent = ReplicatedStorage
+end
+
+local cooldown = {}
+
+-- Obyekt yaratish
+local function spawnIdea(player, idea)
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    local position = root.Position + root.CFrame.LookVector * 12
+
+    if idea == "zombie" then
+        local model = Instance.new("Model")
+        model.Name = "Zombie"
+
+        local body = Instance.new("Part")
+        body.Name = "HumanoidRootPart"
+        body.Size = Vector3.new(2, 3, 1)
+        body.Position = position + Vector3.new(0, 2, 0)
+        body.BrickColor = BrickColor.new("Bright green")
+        body.Parent = model
+
+        local humanoid = Instance.new("Humanoid")
+        humanoid.Parent = model
+        model.PrimaryPart = body
+        model.Parent = workspace
+
+    elseif idea == "car" then
+        local car = Instance.new("Part")
+        car.Name = "Car"
+        car.Size = Vector3.new(8, 3, 12)
+        car.Position = position
+        car.BrickColor = BrickColor.new("Really red")
+        car.Parent = workspace
+
+    elseif idea == "meteor" then
+        local meteor = Instance.new("Part")
+        meteor.Name = "Meteor"
+        meteor.Shape = Enum.PartType.Ball
+        meteor.Size = Vector3.new(5, 5, 5)
+        meteor.Material = Enum.Material.Neon
+        meteor.BrickColor = BrickColor.new("Bright orange")
+        meteor.Position = position + Vector3.new(0, 30, 0)
+        meteor.Parent = workspace
+        meteor.AssemblyLinearVelocity = Vector3.new(0, -50, 0)
+
+    elseif idea == "house" then
+        local house = Instance.new("Part")
+        house.Name = "House"
+        house.Size = Vector3.new(12, 10, 12)
+        house.Position = position
+        house.Anchored = true
+        house.BrickColor = BrickColor.new("Brown")
+        house.Parent = workspace
+    end
+end
+
+event.OnServerEvent:Connect(function(player, idea)
+    if typeof(idea) ~= "string" then return end
+
+    idea = string.lower(idea:sub(1, 20))
+
+    if cooldown[player] then return end
+
+    local allowed = {
+        zombie = true,
+        car = true,
+        meteor = true,
+        house = true
+    }
+
+    if not allowed[idea] then return end
+
+    cooldown[player] = true
+    spawnIdea(player, idea)
+
+    task.delay(3, function()
+        cooldown[player] = nil
+    end)
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    cooldown[player] = nil
+end)
+
+-- O'yinchilar uchun menyu
+local function createMenu(player)
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "IdeaMenu"
+    gui.ResetOnSpawn = false
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.fromOffset(280, 170)
+    frame.Position = UDim2.new(0.5, -140, 0.5, -85)
+    frame.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+    frame.Parent = gui
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, 0, 0, 40)
+    title.Text = "SURVIVE YOUR IDEAS"
+    title.TextScaled = true
+    title.Parent = frame
+
+    local input = Instance.new("TextBox")
+    input.Position = UDim2.fromOffset(10, 50)
+    input.Size = UDim2.new(1, -20, 0, 40)
+    input.PlaceholderText = "zombie / car / meteor / house"
+    input.Text = ""
+    input.TextScaled = true
+    input.Parent = frame
+
+    local button = Instance.new("TextButton")
+    button.Position = UDim2.fromOffset(10, 105)
+    button.Size = UDim2.new(1, -20, 0, 45)
+    button.Text = "SPAWN IDEA"
+    button.TextScaled = true
+    button.Parent = frame
+
+    button.Activated:Connect(function()
+        event:FireClient(player, "Ready")
+    end)
+
+    gui.Parent = player:WaitForChild("PlayerGui")
+end
+
+-- Eslatma: Server Script GUI tugmasining matnini
+-- serverdan o'qiy olmaydi. Shu sababli quyidagi
+-- LocalScript bo'lmasa, tugma g'oyani yubormaydi.
