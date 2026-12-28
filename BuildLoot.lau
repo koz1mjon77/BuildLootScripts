@@ -1,83 +1,182 @@
--- BUILD LOOT | ONE FILE
--- ServerScriptService > Script
+
+-- BUILD LOOT AUTO V3
 
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
 
-local function setup(player)
-    local gui = Instance.new("ScreenGui")
-    gui.Name = "BuildLootMenu"
-    gui.ResetOnSpawn = false
+local player = Players.LocalPlayer
+local SPEED = 48
+local speedEnabled = true
 
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.fromOffset(220, 210)
-    frame.Position = UDim2.new(0, 15, 0.5, -105)
-    frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
-    frame.Parent = gui
+local games = {
+    "Bomb Tag",
+    "Shopping Spree",
+    "Juggernaut",
+    "King of the Hill",
+    "Risk Taker",
+    "Defend Against Zombies",
+    "Zombie Hunter",
+    "Stand Your Ground",
+    "Egg Hunt",
+    "Egg Guardian"
+}
 
-    local states = {
-        Noclip = false,
-        GodMode = false,
-        AntiKnockback = false,
-        LaserProtection = false
-    }
+local active = {}
 
-    local function button(name, y)
-        local b = Instance.new("TextButton")
-        b.Size = UDim2.new(1, -20, 0, 38)
-        b.Position = UDim2.fromOffset(10, y)
-        b.Text = name .. ": OFF"
-        b.TextScaled = true
-        b.Parent = frame
+local gui = Instance.new("ScreenGui")
+gui.Name = "BuildLootAuto"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
 
-        b.Activated:Connect(function()
-            states[name] = not states[name]
-            b.Text = name .. ": " ..
-                (states[name] and "ON" or "OFF")
-            player:SetAttribute(name, states[name])
-        end)
+local main = Instance.new("Frame")
+main.Size = UDim2.fromOffset(310,450)
+main.Position = UDim2.new(0.5,-155,0.5,-225)
+main.BackgroundColor3 = Color3.fromRGB(25,25,35)
+main.BorderSizePixel = 0
+main.Parent = gui
+
+Instance.new("UICorner",main).CornerRadius =
+    UDim.new(0,12)
+
+local header = Instance.new("TextButton")
+header.Size = UDim2.new(1,0,0,45)
+header.BackgroundColor3 = Color3.fromRGB(90,50,160)
+header.Text = "BUILD LOOT AUTO"
+header.TextColor3 = Color3.new(1,1,1)
+header.Font = Enum.Font.GothamBold
+header.TextSize = 18
+header.Parent = main
+
+local speedButton = Instance.new("TextButton")
+speedButton.Position = UDim2.fromOffset(10,55)
+speedButton.Size = UDim2.new(1,-20,0,35)
+speedButton.BackgroundColor3 = Color3.fromRGB(35,130,80)
+speedButton.Text = "AUTO RUN 3X : ON"
+speedButton.TextColor3 = Color3.new(1,1,1)
+speedButton.Font = Enum.Font.GothamBold
+speedButton.Parent = main
+
+Instance.new("UICorner",speedButton).CornerRadius =
+    UDim.new(0,7)
+
+local function setSpeed(character)
+    local humanoid = character:WaitForChild("Humanoid")
+    humanoid.WalkSpeed = speedEnabled and SPEED or 16
+end
+
+if player.Character then
+    setSpeed(player.Character)
+end
+
+player.CharacterAdded:Connect(setSpeed)
+
+speedButton.MouseButton1Click:Connect(function()
+    speedEnabled = not speedEnabled
+
+    speedButton.Text = speedEnabled
+        and "AUTO RUN 3X : ON"
+        or "AUTO RUN 3X : OFF"
+
+    speedButton.BackgroundColor3 = speedEnabled
+        and Color3.fromRGB(35,130,80)
+        or Color3.fromRGB(130,45,45)
+
+    if player.Character then
+        setSpeed(player.Character)
     end
+end)
 
-    button("Noclip", 10)
-    button("GodMode", 55)
-    button("AntiKnockback", 100)
-    button("LaserProtection", 145)
+local list = Instance.new("ScrollingFrame")
+list.Position = UDim2.fromOffset(10,100)
+list.Size = UDim2.new(1,-20,1,-110)
+list.BackgroundTransparency = 1
+list.ScrollBarThickness = 5
+list.CanvasSize = UDim2.fromOffset(0,#games*43)
+list.Parent = main
 
-    gui.Parent = player:WaitForChild("PlayerGui")
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0,5)
+layout.Parent = list
 
-    RunService.Heartbeat:Connect(function()
-        if not player.Parent then return end
+for _,name in ipairs(games) do
+    active[name] = false
 
-        local char = player.Character
-        if not char then return end
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1,-5,0,38)
+    row.BackgroundColor3 = Color3.fromRGB(45,45,60)
+    row.Parent = list
 
-        if states.Noclip then
-            for _, part in ipairs(char:GetDescendants()) do
-                if part:IsA("BasePart") then
-                    part.CanCollide = false
-                end
-            end
-        end
+    Instance.new("UICorner",row).CornerRadius =
+        UDim.new(0,7)
 
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then
-            if states.GodMode then
-                hum.Health = hum.MaxHealth
-            end
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1,-85,1,0)
+    label.Position = UDim2.fromOffset(8,0)
+    label.BackgroundTransparency = 1
+    label.Text = name
+    label.TextColor3 = Color3.new(1,1,1)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 13
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = row
 
-            if states.AntiKnockback then
-                local root = char:FindFirstChild("HumanoidRootPart")
-                if root then
-                    root.AssemblyLinearVelocity = Vector3.zero
-                    root.AssemblyAngularVelocity = Vector3.zero
-                end
-            end
-        end
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.fromOffset(65,28)
+    button.Position = UDim2.new(1,-72,0,5)
+    button.Text = "OFF"
+    button.BackgroundColor3 = Color3.fromRGB(170,45,45)
+    button.TextColor3 = Color3.new(1,1,1)
+    button.Font = Enum.Font.GothamBold
+    button.Parent = row
+
+    Instance.new("UICorner",button).CornerRadius =
+        UDim.new(0,6)
+
+    button.MouseButton1Click:Connect(function()
+        active[name] = not active[name]
+
+        button.Text = active[name] and "ON" or "OFF"
+        button.BackgroundColor3 = active[name]
+            and Color3.fromRGB(35,170,85)
+            or Color3.fromRGB(170,45,45)
+
+        print(name,active[name])
     end)
 end
 
-Players.PlayerAdded:Connect(setup)
+-- DRAG MENU
 
-for _, player in ipairs(Players:GetPlayers()) do
-    task.spawn(setup, player)
-end
+local dragging = false
+local dragStart
+local startPosition
+
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPosition = main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType ==
+        Enum.UserInputType.MouseMovement then
+
+        local delta = input.Position-dragStart
+
+        main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset+delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset+delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+print("BUILD LOOT AUTO V3 LOADED!")
