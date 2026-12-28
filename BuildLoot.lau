@@ -10,7 +10,7 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(240, 240)
+frame.Size = UDim2.fromOffset(230, 190)
 frame.Position = UDim2.fromOffset(30, 150)
 frame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
 frame.Parent = gui
@@ -24,51 +24,47 @@ title.TextColor3 = Color3.new(1,1,1)
 title.BackgroundColor3 = Color3.fromRGB(60, 80, 120)
 title.Parent = frame
 
-local states = {
-	Noclip = false,
-	Heal = false,
-	AntiKnockback = false,
-	SlowWalk = false
-}
+local buttons = {}
 
-local function button(name, y, callback)
+local function makeButton(name, y, callback)
 	local b = Instance.new("TextButton")
 	b.Size = UDim2.new(1, -20, 0, 38)
 	b.Position = UDim2.fromOffset(10, y)
 	b.BackgroundColor3 = Color3.fromRGB(65, 65, 75)
 	b.TextColor3 = Color3.new(1,1,1)
+	b.Text = name .. " : OFF"
 	b.Parent = frame
 
 	local enabled = false
-	b.Text = name .. " : OFF"
 
 	b.MouseButton1Click:Connect(function()
 		enabled = not enabled
 		b.Text = name .. (enabled and " : ON" or " : OFF")
 		callback(enabled)
 	end)
+
+	return b
 end
 
-button("NOCLIP", 45, function(on)
-	states.Noclip = on
+local noclip = false
+local heal = false
+local slow = false
+
+makeButton("NOCLIP", 45, function(on)
+	noclip = on
 end)
 
-button("FAST HEAL", 85, function(on)
-	states.Heal = on
+makeButton("FAST HEAL", 90, function(on)
+	heal = on
 end)
 
-button("ANTI-KNOCKBACK", 125, function(on)
-	states.AntiKnockback = on
-end)
-
-button("SLOW WALK", 165, function(on)
-	states.SlowWalk = on
+makeButton("SLOW WALK", 135, function(on)
+	slow = on
 end)
 
 -- Menyuni surish
 local dragging = false
-local dragStart
-local startPos
+local dragStart, startPos
 
 title.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -95,39 +91,42 @@ UIS.InputEnded:Connect(function(input)
 end)
 
 -- Funksiyalar
-task.spawn(function()
-	while true do
-		task.wait(0.2)
+local normalSpeed = 16
 
-		local character = player.Character
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+local function update()
+	local character = player.Character
+	if not character then return end
 
-		if character and humanoid then
-			if states.Noclip then
-				for _, part in ipairs(character:GetDescendants()) do
-					if part:IsA("BasePart") then
-						part.CanCollide = false
-					end
-				end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return end
+
+	humanoid.WalkSpeed = slow and 6 or normalSpeed
+
+	for _, part in ipairs(character:GetDescendants()) do
+		if part:IsA("BasePart") then
+			if part:GetAttribute("OriginalCollision") == nil then
+				part:SetAttribute("OriginalCollision", part.CanCollide)
 			end
 
-			if states.Heal then
-				humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + 10)
-			end
-
-			if states.AntiKnockback then
-				humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
-				humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+			if noclip then
+				part.CanCollide = false
 			else
-				humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
-				humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
-			end
-
-			if states.SlowWalk then
-				humanoid.WalkSpeed = 6
-			else
-				humanoid.WalkSpeed = 16
+				part.CanCollide = part:GetAttribute("OriginalCollision")
 			end
 		end
 	end
+
+	if heal then
+		humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + 10)
+	end
+end
+
+player.CharacterAdded:Connect(function(character)
+	task.wait(1)
+	update()
 end)
+
+while true do
+	task.wait(0.2)
+	update()
+end
