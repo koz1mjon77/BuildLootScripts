@@ -20,7 +20,7 @@ local function setup(player)
 
     while player.Parent do
         task.wait(1)
-        coins.Value += 10
+        coins.Value += 100
     end
 end
 
