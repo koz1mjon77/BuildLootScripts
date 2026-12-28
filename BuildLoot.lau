@@ -3,6 +3,12 @@ local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
+local noclip = false
+local heal = false
+local slow = false
+
+local normalSpeed = 16
+local slowSpeed = 6
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "PowerMenu"
@@ -10,61 +16,49 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(230, 190)
+frame.Size = UDim2.fromOffset(230, 180)
 frame.Position = UDim2.fromOffset(30, 150)
-frame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+frame.BackgroundColor3 = Color3.fromRGB(30,30,40)
 frame.Parent = gui
 
-Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+Instance.new("UICorner", frame)
 
 local title = Instance.new("TextButton")
-title.Size = UDim2.new(1, 0, 0, 35)
+title.Size = UDim2.new(1,0,0,35)
 title.Text = "POWER MENU"
-title.TextColor3 = Color3.new(1,1,1)
-title.BackgroundColor3 = Color3.fromRGB(60, 80, 120)
 title.Parent = frame
-
-local buttons = {}
 
 local function makeButton(name, y, callback)
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(1, -20, 0, 38)
-	b.Position = UDim2.fromOffset(10, y)
-	b.BackgroundColor3 = Color3.fromRGB(65, 65, 75)
+	b.Size = UDim2.new(1,-20,0,38)
+	b.Position = UDim2.fromOffset(10,y)
+	b.BackgroundColor3 = Color3.fromRGB(65,65,75)
 	b.TextColor3 = Color3.new(1,1,1)
 	b.Text = name .. " : OFF"
 	b.Parent = frame
 
-	local enabled = false
-
+	local active = false
 	b.MouseButton1Click:Connect(function()
-		enabled = not enabled
-		b.Text = name .. (enabled and " : ON" or " : OFF")
-		callback(enabled)
+		active = not active
+		b.Text = name .. (active and " : ON" or " : OFF")
+		callback(active)
 	end)
-
-	return b
 end
 
-local noclip = false
-local heal = false
-local slow = false
-
-makeButton("NOCLIP", 45, function(on)
-	noclip = on
+makeButton("NOCLIP",40,function(v)
+	noclip = v
 end)
 
-makeButton("FAST HEAL", 90, function(on)
-	heal = on
+makeButton("FAST HEAL",80,function(v)
+	heal = v
 end)
 
-makeButton("SLOW WALK", 135, function(on)
-	slow = on
+makeButton("SLOW WALK",120,function(v)
+	slow = v
 end)
 
 -- Menyuni surish
-local dragging = false
-local dragStart, startPos
+local dragging, dragStart, startPos = false
 
 title.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -76,10 +70,10 @@ end)
 
 UIS.InputChanged:Connect(function(input)
 	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-		local delta = input.Position - dragStart
+		local d = input.Position - dragStart
 		frame.Position = UDim2.new(
-			startPos.X.Scale, startPos.X.Offset + delta.X,
-			startPos.Y.Scale, startPos.Y.Offset + delta.Y
+			startPos.X.Scale,startPos.X.Offset+d.X,
+			startPos.Y.Scale,startPos.Y.Offset+d.Y
 		)
 	end
 end)
@@ -90,43 +84,49 @@ UIS.InputEnded:Connect(function(input)
 	end
 end)
 
--- Funksiyalar
-local normalSpeed = 16
+-- Harakat va Noclip
+local function setupCharacter(char)
+	local hum = char:WaitForChild("Humanoid")
 
-local function update()
-	local character = player.Character
-	if not character then return end
+	task.spawn(function()
+		while char.Parent do
+			hum.WalkSpeed = slow and slowSpeed or normalSpeed
 
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not humanoid then return end
+			for _, part in ipairs(char:GetDescendants()) do
+				if part:IsA("BasePart") then
+					if part:GetAttribute("OldCollision") == nil then
+						part:SetAttribute("OldCollision",part.CanCollide)
+					end
 
-	humanoid.WalkSpeed = slow and 6 or normalSpeed
-
-	for _, part in ipairs(character:GetDescendants()) do
-		if part:IsA("BasePart") then
-			if part:GetAttribute("OriginalCollision") == nil then
-				part:SetAttribute("OriginalCollision", part.CanCollide)
+					if noclip then
+						part.CanCollide = false
+					else
+						part.CanCollide = part:GetAttribute("OldCollision")
+					end
+				end
 			end
 
-			if noclip then
-				part.CanCollide = false
-			else
-				part.CanCollide = part:GetAttribute("OriginalCollision")
+			task.wait(0.1)
+		end
+	end)
+end
+
+if player.Character then
+	setupCharacter(player.Character)
+end
+
+player.CharacterAdded:Connect(setupCharacter)
+
+-- FAST HEAL
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		if heal then
+			local char = player.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 then
+				hum.Health = math.min(hum.MaxHealth, hum.Health + 10)
 			end
 		end
 	end
-
-	if heal then
-		humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + 10)
-	end
-end
-
-player.CharacterAdded:Connect(function(character)
-	task.wait(1)
-	update()
 end)
-
-while true do
-	task.wait(0.2)
-	update()
-end
