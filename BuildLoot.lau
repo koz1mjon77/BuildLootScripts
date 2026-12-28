@@ -1,0 +1,83 @@
+-- BUILD LOOT | ONE FILE
+-- ServerScriptService > Script
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local function setup(player)
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "BuildLootMenu"
+    gui.ResetOnSpawn = false
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.fromOffset(220, 210)
+    frame.Position = UDim2.new(0, 15, 0.5, -105)
+    frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+    frame.Parent = gui
+
+    local states = {
+        Noclip = false,
+        GodMode = false,
+        AntiKnockback = false,
+        LaserProtection = false
+    }
+
+    local function button(name, y)
+        local b = Instance.new("TextButton")
+        b.Size = UDim2.new(1, -20, 0, 38)
+        b.Position = UDim2.fromOffset(10, y)
+        b.Text = name .. ": OFF"
+        b.TextScaled = true
+        b.Parent = frame
+
+        b.Activated:Connect(function()
+            states[name] = not states[name]
+            b.Text = name .. ": " ..
+                (states[name] and "ON" or "OFF")
+            player:SetAttribute(name, states[name])
+        end)
+    end
+
+    button("Noclip", 10)
+    button("GodMode", 55)
+    button("AntiKnockback", 100)
+    button("LaserProtection", 145)
+
+    gui.Parent = player:WaitForChild("PlayerGui")
+
+    RunService.Heartbeat:Connect(function()
+        if not player.Parent then return end
+
+        local char = player.Character
+        if not char then return end
+
+        if states.Noclip then
+            for _, part in ipairs(char:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = false
+                end
+            end
+        end
+
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then
+            if states.GodMode then
+                hum.Health = hum.MaxHealth
+            end
+
+            if states.AntiKnockback then
+                local root = char:FindFirstChild("HumanoidRootPart")
+                if root then
+                    root.AssemblyLinearVelocity = Vector3.zero
+                    root.AssemblyAngularVelocity = Vector3.zero
+                end
+            end
+        end
+    end)
+end
+
+Players.PlayerAdded:Connect(setup)
+
+for _, player in ipairs(Players:GetPlayers()) do
+    task.spawn(setup, player)
+end
