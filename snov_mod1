@@ -1,56 +1,30 @@
+local player = game.Players.LocalPlayer
+local button = script.Parent:WaitForChild("AK47Button")
+local toolName = "AK47"
 
-local Players = game:GetService("Players")
-local UIS = game:GetService("UserInputService")
-local Debris = game:GetService("Debris")
+local enabled = false
 
-local player = Players.LocalPlayer
-local active = false
-local canShoot = true
+button.MouseButton1Click:Connect(function()
+    enabled = not enabled
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "AK47Menu"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
+    local backpack = player:WaitForChild("Backpack")
+    local character = player.Character or player.CharacterAdded:Wait()
 
-local button = Instance.new("TextButton")
-button.Size = UDim2.new(0, 150, 0, 45)
-button.Position = UDim2.new(0, 20, 0.5, 0)
-button.BackgroundColor3 = Color3.fromRGB(180, 30, 30)
-button.TextColor3 = Color3.new(1,1,1)
-button.TextScaled = true
-button.Text = "AK47: OFF"
-button.Parent = gui
+    if enabled then
+        local tool = backpack:FindFirstChild(toolName)
 
-local function update()
-    active = not active
-    button.Text = active and "AK47: ON" or "AK47: OFF"
-    button.BackgroundColor3 = active
-        and Color3.fromRGB(20, 160, 60)
-        or Color3.fromRGB(180, 30, 30)
-end
+        if tool then
+            character.Humanoid:EquipTool(tool)
+        end
 
-button.MouseButton1Click:Connect(update)
+        button.Text = "AK-47: ON"
+    else
+        local tool = character:FindFirstChild(toolName)
 
-UIS.InputBegan:Connect(function(input, processed)
-    if processed or not active or not canShoot then return end
-    if input.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+        if tool then
+            tool.Parent = backpack
+        end
 
-    canShoot = false
-
-    local camera = workspace.CurrentCamera
-    local ball = Instance.new("Part")
-    ball.Shape = Enum.PartType.Ball
-    ball.Size = Vector3.new(0.5, 0.5, 0.5)
-    ball.Material = Enum.Material.Neon
-    ball.Color = Color3.fromRGB(0, 255, 255)
-    ball.CanCollide = false
-    ball.Anchored = false
-    ball.CFrame = camera.CFrame * CFrame.new(0, 0, -3)
-    ball.Parent = workspace
-
-    ball.AssemblyLinearVelocity = camera.CFrame.LookVector * 120
-    Debris:AddItem(ball, 3)
-
-    task.wait(0.2)
-    canShoot = true
+        button.Text = "AK-47: OFF"
+    end
 end)
