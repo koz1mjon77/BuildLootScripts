@@ -1,35 +1,35 @@
-local UIS = game:GetService("UserInputService")
-local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
 
-local player = Players.LocalPlayer
+local event = Instance.new("RemoteEvent")
+event.Name = "CloneItemEvent"
+event.Parent = RS
 
-local function setupCharacter(character)
-	local humanoid = character:WaitForChild("Humanoid")
-	local extraJumpUsed = false
+local cooldown = {}
 
-	humanoid.StateChanged:Connect(function(old, new)
-		if new == Enum.HumanoidStateType.Landed
-		or new == Enum.HumanoidStateType.Running then
-			extraJumpUsed = false
-		end
-	end)
+event.OnServerEvent:Connect(function(player)
+    if cooldown[player] then return end
+    cooldown[player] = true
 
-	UIS.JumpRequest:Connect(function()
-		if humanoid.Health <= 0 then return end
+    local character = player.Character
+    local backpack = player:FindFirstChild("Backpack")
+    local tool = character and character:FindFirstChildOfClass("Tool")
 
-		if humanoid:GetState() == Enum.HumanoidStateType.Freefall
-		and not extraJumpUsed then
+    if tool and backpack then
+        local count = 0
 
-			extraJumpUsed = true
-			humanoid:ChangeState(
-				Enum.HumanoidStateType.Jumping
-			)
-		end
-	end)
-end
+        for _, item in ipairs(backpack:GetChildren()) do
+            if item:IsA("Tool") and item.Name == tool.Name then
+                count += 1
+            end
+        end
 
-player.CharacterAdded:Connect(setupCharacter)
+        if count < 3 then
+            tool.Archivable = true
+            local clone = tool:Clone()
+            clone.Parent = backpack
+        end
+    end
 
-if player.Character then
-	setupCharacter(player.Character)
-end
+    task.wait(1)
+    cooldown[player] = nil
+end)
