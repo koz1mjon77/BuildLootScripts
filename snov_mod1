@@ -1,0 +1,29 @@
+local RS = game:GetService("ReplicatedStorage")
+
+local event = Instance.new("RemoteEvent")
+event.Name = "MiniEvent"
+event.Parent = RS
+
+event.OnServerEvent:Connect(function(player, enabled)
+	local char = player.Character
+	if not char then return end
+
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+
+	if hum.RigType ~= Enum.HumanoidRigType.R15 then return end
+
+	local scales = {
+		"BodyHeightScale",
+		"BodyWidthScale",
+		"BodyDepthScale",
+		"HeadScale"
+	}
+
+	for _, name in ipairs(scales) do
+		local value = hum:FindFirstChild(name)
+		if value then
+			value.Value = enabled and 0.5 or 1
+		end
+	end
+end)
