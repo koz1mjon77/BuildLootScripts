@@ -1,28 +1,52 @@
+
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
 
-local ADMIN_IDS = {
-	27704046, -- Bu yerga Roblox User ID'ingni yoz
-}
+local savedPosition = nil
+local enabled = true
 
-local event = Instance.new("RemoteEvent")
-event.Name = "AdminModeEvent"
-event.Parent = ReplicatedStorage
+local gui = Instance.new("ScreenGui")
+gui.Name = "MyTeleport"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
 
-local function isAdmin(player)
-	for _, id in ipairs(ADMIN_IDS) do
-		if player.UserId == id then
-			return true
-		end
-	end
-	return false
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(190, 180)
+frame.Position = UDim2.new(0, 20, 0.4, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+frame.Parent = gui
+
+local function makeButton(name, y, callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -20, 0, 40)
+    b.Position = UDim2.fromOffset(10, y)
+    b.Text = name
+    b.TextScaled = true
+    b.Parent = frame
+    b.Activated:Connect(callback)
+    return b
 end
 
-event.OnServerEvent:Connect(function(player, enabled)
-	if not isAdmin(player) then
-		return
-	end
+makeButton("MARK", 10, function()
+    local char = player.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if root then
+        savedPosition = root.CFrame
+    end
+end)
 
-	player:SetAttribute("AdminMode", enabled == true)
-	print(player.Name .. " Admin Mode: " .. tostring(enabled))
+makeButton("TELEPORT", 60, function()
+    if not enabled or not savedPosition then return end
+
+    local char = player.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+
+    if root then
+        root.CFrame = savedPosition + Vector3.new(0, 3, 0)
+    end
+end)
+
+local toggle = makeButton("ON", 110, function()
+    enabled = not enabled
+    toggle.Text = enabled and "ON" or "OFF"
 end)
