@@ -1,142 +1,92 @@
-
--- SURVIVE YOUR IDEAS
--- Bitta Script: ServerScriptService
-
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RS = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
 
-local event = ReplicatedStorage:FindFirstChild("SpawnIdea")
+local player = Players.LocalPlayer
+local event = RS:WaitForChild("TeleportEvent")
 
-if not event then
-    event = Instance.new("RemoteEvent")
-    event.Name = "SpawnIdea"
-    event.Parent = ReplicatedStorage
+local gui = Instance.new("ScreenGui")
+gui.Name = "TeleportMenu"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(210, 180)
+frame.Position = UDim2.new(0, 20, 0.4, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+frame.Active = true
+frame.Parent = gui
+
+local title = Instance.new("TextButton")
+title.Size = UDim2.new(1, 0, 0, 35)
+title.Text = "TELEPORT MENU"
+title.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+title.TextColor3 = Color3.new(1,1,1)
+title.Parent = frame
+
+local function makeButton(name, y)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -20, 0, 40)
+    b.Position = UDim2.fromOffset(10, y)
+    b.Text = name
+    b.TextScaled = true
+    b.Parent = frame
+    return b
 end
 
-local cooldown = {}
+local set = makeButton("SET POSITION", 45)
+local tp = makeButton("TELEPORT", 95)
+local toggle = makeButton("ON", 140)
 
--- Obyekt yaratish
-local function spawnIdea(player, idea)
-    local character = player.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    if not root then return end
+local enabled = true
 
-    local position = root.Position + root.CFrame.LookVector * 12
+set.MouseButton1Click:Connect(function()
+    event:FireServer("SET")
+end)
 
-    if idea == "zombie" then
-        local model = Instance.new("Model")
-        model.Name = "Zombie"
-
-        local body = Instance.new("Part")
-        body.Name = "HumanoidRootPart"
-        body.Size = Vector3.new(2, 3, 1)
-        body.Position = position + Vector3.new(0, 2, 0)
-        body.BrickColor = BrickColor.new("Bright green")
-        body.Parent = model
-
-        local humanoid = Instance.new("Humanoid")
-        humanoid.Parent = model
-        model.PrimaryPart = body
-        model.Parent = workspace
-
-    elseif idea == "car" then
-        local car = Instance.new("Part")
-        car.Name = "Car"
-        car.Size = Vector3.new(8, 3, 12)
-        car.Position = position
-        car.BrickColor = BrickColor.new("Really red")
-        car.Parent = workspace
-
-    elseif idea == "meteor" then
-        local meteor = Instance.new("Part")
-        meteor.Name = "Meteor"
-        meteor.Shape = Enum.PartType.Ball
-        meteor.Size = Vector3.new(5, 5, 5)
-        meteor.Material = Enum.Material.Neon
-        meteor.BrickColor = BrickColor.new("Bright orange")
-        meteor.Position = position + Vector3.new(0, 30, 0)
-        meteor.Parent = workspace
-        meteor.AssemblyLinearVelocity = Vector3.new(0, -50, 0)
-
-    elseif idea == "house" then
-        local house = Instance.new("Part")
-        house.Name = "House"
-        house.Size = Vector3.new(12, 10, 12)
-        house.Position = position
-        house.Anchored = true
-        house.BrickColor = BrickColor.new("Brown")
-        house.Parent = workspace
+event.OnClientEvent:Connect(function(message)
+    if message == "SAVED" then
+        set.Text = "SAVED!"
+        task.wait(1)
+        set.Text = "SET POSITION"
     end
-end
-
-event.OnServerEvent:Connect(function(player, idea)
-    if typeof(idea) ~= "string" then return end
-
-    idea = string.lower(idea:sub(1, 20))
-
-    if cooldown[player] then return end
-
-    local allowed = {
-        zombie = true,
-        car = true,
-        meteor = true,
-        house = true
-    }
-
-    if not allowed[idea] then return end
-
-    cooldown[player] = true
-    spawnIdea(player, idea)
-
-    task.delay(3, function()
-        cooldown[player] = nil
-    end)
 end)
 
-Players.PlayerRemoving:Connect(function(player)
-    cooldown[player] = nil
+tp.MouseButton1Click:Connect(function()
+    if enabled then
+        event:FireServer("TP")
+    end
 end)
 
--- O'yinchilar uchun menyu
-local function createMenu(player)
-    local gui = Instance.new("ScreenGui")
-    gui.Name = "IdeaMenu"
-    gui.ResetOnSpawn = false
+toggle.MouseButton1Click:Connect(function()
+    enabled = not enabled
+    toggle.Text = enabled and "ON" or "OFF"
+end)
 
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.fromOffset(280, 170)
-    frame.Position = UDim2.new(0.5, -140, 0.5, -85)
-    frame.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
-    frame.Parent = gui
+-- Menyuni sudrash
+local dragging = false
+local dragStart, startPos
 
-    local title = Instance.new("TextLabel")
-    title.Size = UDim2.new(1, 0, 0, 40)
-    title.Text = "SURVIVE YOUR IDEAS"
-    title.TextScaled = true
-    title.Parent = frame
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+    end
+end)
 
-    local input = Instance.new("TextBox")
-    input.Position = UDim2.fromOffset(10, 50)
-    input.Size = UDim2.new(1, -20, 0, 40)
-    input.PlaceholderText = "zombie / car / meteor / house"
-    input.Text = ""
-    input.TextScaled = true
-    input.Parent = frame
+UIS.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end)
 
-    local button = Instance.new("TextButton")
-    button.Position = UDim2.fromOffset(10, 105)
-    button.Size = UDim2.new(1, -20, 0, 45)
-    button.Text = "SPAWN IDEA"
-    button.TextScaled = true
-    button.Parent = frame
-
-    button.Activated:Connect(function()
-        event:FireClient(player, "Ready")
-    end)
-
-    gui.Parent = player:WaitForChild("PlayerGui")
-end
-
--- Eslatma: Server Script GUI tugmasining matnini
--- serverdan o'qiy olmaydi. Shu sababli quyidagi
--- LocalScript bo'lmasa, tugma g'oyani yubormaydi.
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
