@@ -1,11 +1,10 @@
 local Players = game:GetService("Players")
-local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
-
 local skating = false
 local connection
+local speed = 0
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "KonkiMenu"
@@ -22,53 +21,60 @@ button.Text = "Konki: OFF"
 button.Parent = gui
 
 local function setup(character)
-	local humanoid = character:WaitForChild("Humanoid")
-	local root = character:WaitForChild("HumanoidRootPart")
+    local humanoid = character:WaitForChild("Humanoid")
+    local root = character:WaitForChild("HumanoidRootPart")
 
-	local velocity = Instance.new("BodyVelocity")
-	velocity.MaxForce = Vector3.zero
-	velocity.Velocity = Vector3.zero
-	velocity.Parent = root
+    speed = 0
 
-	local currentSpeed = 0
+    if connection then
+        connection:Disconnect()
+    end
 
-	if connection then
-		connection:Disconnect()
-	end
+    connection = RunService.Heartbeat:Connect(function(dt)
+        if not skating or humanoid.Health <= 0 then
+            speed = 0
+            return
+        end
 
-	connection = RunService.Heartbeat:Connect(function(dt)
-		if not skating or humanoid.Health <= 0 then
-			velocity.MaxForce = Vector3.zero
-			currentSpeed = 0
-			return
-		end
+        local direction = humanoid.MoveDirection
 
-		local direction = humanoid.MoveDirection
-		local moving = direction.Magnitude > 0.05
+        if direction.Magnitude > 0.05 then
+            speed = math.min(speed + 35 * dt, 35)
+        else
+            speed = math.max(speed - 5 * dt, 0)
+        end
 
-		if moving then
-			currentSpeed = math.min(currentSpeed + dt * 25, 35)
-			velocity.MaxForce = Vector3.new(100000, 0, 100000)
-			velocity.Velocity = direction.Unit * currentSpeed
-		else
-			currentSpeed = math.max(currentSpeed - dt * 8, 0)
-			velocity.MaxForce = Vector3.new(100000, 0, 100000)
-			velocity.Velocity = root.CFrame.LookVector * currentSpeed
-		end
-	end)
+        local velocity = root.AssemblyLinearVelocity
+
+        if speed > 0 then
+            local target = direction.Magnitude > 0.05
+                and direction.Unit * speed
+                or root.CFrame.LookVector * speed
+
+            root.AssemblyLinearVelocity = Vector3.new(
+                target.X,
+                velocity.Y,
+                target.Z
+            )
+        end
+    end)
 end
 
 button.MouseButton1Click:Connect(function()
-	skating = not skating
+    skating = not skating
 
-	button.Text = skating and "Konki: ON" or "Konki: OFF"
-	button.BackgroundColor3 = skating
-		and Color3.fromRGB(0, 150, 220)
-		or Color3.fromRGB(40, 40, 40)
+    button.Text = skating and "Konki: ON" or "Konki: OFF"
+    button.BackgroundColor3 = skating
+        and Color3.fromRGB(0, 150, 220)
+        or Color3.fromRGB(40, 40, 40)
+
+    if not skating then
+        speed = 0
+    end
 end)
 
 player.CharacterAdded:Connect(setup)
 
 if player.Character then
-	setup(player.Character)
+    setup(player.Character)
 end
