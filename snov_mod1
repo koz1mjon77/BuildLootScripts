@@ -1,52 +1,32 @@
 
+local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
-local player = Players.LocalPlayer
 
-local savedPosition = nil
-local enabled = true
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "MyTeleport"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
-
-local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(190, 180)
-frame.Position = UDim2.new(0, 20, 0.4, 0)
-frame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-frame.Parent = gui
-
-local function makeButton(name, y, callback)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -20, 0, 40)
-    b.Position = UDim2.fromOffset(10, y)
-    b.Text = name
-    b.TextScaled = true
-    b.Parent = frame
-    b.Activated:Connect(callback)
-    return b
+local event = RS:FindFirstChild("TeleportEvent")
+if not event then
+    event = Instance.new("RemoteEvent")
+    event.Name = "TeleportEvent"
+    event.Parent = RS
 end
 
-makeButton("MARK", 10, function()
+local saved = {}
+
+event.OnServerEvent:Connect(function(player, action)
     local char = player.Character
     local root = char and char:FindFirstChild("HumanoidRootPart")
-    if root then
-        savedPosition = root.CFrame
+    if not root then return end
+
+    if action == "MARK" then
+        saved[player.UserId] = root.CFrame
+
+    elseif action == "TELEPORT" then
+        local pos = saved[player.UserId]
+        if pos then
+            char:PivotTo(pos + Vector3.new(0, 3, 0))
+        end
     end
 end)
 
-makeButton("TELEPORT", 60, function()
-    if not enabled or not savedPosition then return end
-
-    local char = player.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-
-    if root then
-        root.CFrame = savedPosition + Vector3.new(0, 3, 0)
-    end
-end)
-
-local toggle = makeButton("ON", 110, function()
-    enabled = not enabled
-    toggle.Text = enabled and "ON" or "OFF"
+Players.PlayerRemoving:Connect(function(player)
+    saved[player.UserId] = nil
 end)
