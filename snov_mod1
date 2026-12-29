@@ -1,35 +1,74 @@
-local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 
-local event = Instance.new("RemoteEvent")
-event.Name = "CloneItemEvent"
-event.Parent = RS
+local player = Players.LocalPlayer
 
-local cooldown = {}
+local skating = false
+local connection
 
-event.OnServerEvent:Connect(function(player)
-    if cooldown[player] then return end
-    cooldown[player] = true
+local gui = Instance.new("ScreenGui")
+gui.Name = "KonkiMenu"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
 
-    local character = player.Character
-    local backpack = player:FindFirstChild("Backpack")
-    local tool = character and character:FindFirstChildOfClass("Tool")
+local button = Instance.new("TextButton")
+button.Size = UDim2.fromOffset(180, 50)
+button.Position = UDim2.new(0, 20, 0.65, 0)
+button.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+button.TextColor3 = Color3.new(1,1,1)
+button.TextSize = 18
+button.Text = "Konki: OFF"
+button.Parent = gui
 
-    if tool and backpack then
-        local count = 0
+local function setup(character)
+	local humanoid = character:WaitForChild("Humanoid")
+	local root = character:WaitForChild("HumanoidRootPart")
 
-        for _, item in ipairs(backpack:GetChildren()) do
-            if item:IsA("Tool") and item.Name == tool.Name then
-                count += 1
-            end
-        end
+	local velocity = Instance.new("BodyVelocity")
+	velocity.MaxForce = Vector3.zero
+	velocity.Velocity = Vector3.zero
+	velocity.Parent = root
 
-        if count < 3 then
-            tool.Archivable = true
-            local clone = tool:Clone()
-            clone.Parent = backpack
-        end
-    end
+	local currentSpeed = 0
 
-    task.wait(1)
-    cooldown[player] = nil
+	if connection then
+		connection:Disconnect()
+	end
+
+	connection = RunService.Heartbeat:Connect(function(dt)
+		if not skating or humanoid.Health <= 0 then
+			velocity.MaxForce = Vector3.zero
+			currentSpeed = 0
+			return
+		end
+
+		local direction = humanoid.MoveDirection
+		local moving = direction.Magnitude > 0.05
+
+		if moving then
+			currentSpeed = math.min(currentSpeed + dt * 25, 35)
+			velocity.MaxForce = Vector3.new(100000, 0, 100000)
+			velocity.Velocity = direction.Unit * currentSpeed
+		else
+			currentSpeed = math.max(currentSpeed - dt * 8, 0)
+			velocity.MaxForce = Vector3.new(100000, 0, 100000)
+			velocity.Velocity = root.CFrame.LookVector * currentSpeed
+		end
+	end)
+end
+
+button.MouseButton1Click:Connect(function()
+	skating = not skating
+
+	button.Text = skating and "Konki: ON" or "Konki: OFF"
+	button.BackgroundColor3 = skating
+		and Color3.fromRGB(0, 150, 220)
+		or Color3.fromRGB(40, 40, 40)
 end)
+
+player.CharacterAdded:Connect(setup)
+
+if player.Character then
+	setup(player.Character)
+end
