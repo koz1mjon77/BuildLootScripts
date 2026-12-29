@@ -1,30 +1,28 @@
-local player = game.Players.LocalPlayer
-local button = script.Parent:WaitForChild("AK47Button")
-local toolName = "AK47"
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local enabled = false
+local ADMIN_IDS = {
+	123456789, -- Bu yerga Roblox User ID'ingni yoz
+}
 
-button.MouseButton1Click:Connect(function()
-    enabled = not enabled
+local event = Instance.new("RemoteEvent")
+event.Name = "AdminModeEvent"
+event.Parent = ReplicatedStorage
 
-    local backpack = player:WaitForChild("Backpack")
-    local character = player.Character or player.CharacterAdded:Wait()
+local function isAdmin(player)
+	for _, id in ipairs(ADMIN_IDS) do
+		if player.UserId == id then
+			return true
+		end
+	end
+	return false
+end
 
-    if enabled then
-        local tool = backpack:FindFirstChild(toolName)
+event.OnServerEvent:Connect(function(player, enabled)
+	if not isAdmin(player) then
+		return
+	end
 
-        if tool then
-            character.Humanoid:EquipTool(tool)
-        end
-
-        button.Text = "AK-47: ON"
-    else
-        local tool = character:FindFirstChild(toolName)
-
-        if tool then
-            tool.Parent = backpack
-        end
-
-        button.Text = "AK-47: OFF"
-    end
+	player:SetAttribute("AdminMode", enabled == true)
+	print(player.Name .. " Admin Mode: " .. tostring(enabled))
 end)
