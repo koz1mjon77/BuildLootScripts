@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
-local player = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
 
+local player = Players.LocalPlayer
 local savedPosition
 local enabled = true
 
@@ -10,45 +11,77 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(190, 160)
+frame.Size = UDim2.fromOffset(190, 165)
 frame.Position = UDim2.new(0, 20, 0.5, -80)
-frame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+frame.Active = true
 frame.Parent = gui
 
-local function makeButton(text, y)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(1, -20, 0, 35)
-    button.Position = UDim2.fromOffset(10, y)
-    button.Text = text
-    button.TextScaled = true
-    button.Parent = frame
-    return button
-end
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+title.Text = "CUSTOM TELEPORT"
+title.TextColor3 = Color3.new(1,1,1)
+title.Parent = frame
 
-local setButton = makeButton("SET POSITION", 10)
-local teleportButton = makeButton("TELEPORT", 55)
-local toggleButton = makeButton("ON / OFF", 100)
+local dragging, dragStart, startPos
 
-setButton.MouseButton1Click:Connect(function()
-    local character = player.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    if root then
-        savedPosition = root.CFrame
-        setButton.Text = "SAVED!"
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
     end
 end)
 
-teleportButton.MouseButton1Click:Connect(function()
-    if not enabled or not savedPosition then return end
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end)
 
-    local character = player.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+local function button(name, y)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -20, 0, 35)
+    b.Position = UDim2.fromOffset(10, y)
+    b.Text = name
+    b.TextScaled = true
+    b.Parent = frame
+    return b
+end
+
+local set = button("SET POSITION", 40)
+local tp = button("TELEPORT", 80)
+local toggle = button("ON", 120)
+
+set.MouseButton1Click:Connect(function()
+    local char = player.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
     if root then
+        savedPosition = root.CFrame
+        set.Text = "SAVED!"
+    end
+end)
+
+tp.MouseButton1Click:Connect(function()
+    local char = player.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if enabled and root and savedPosition then
         root.CFrame = savedPosition + Vector3.new(0, 3, 0)
     end
 end)
 
-toggleButton.MouseButton1Click:Connect(function()
+toggle.MouseButton1Click:Connect(function()
     enabled = not enabled
-    toggleButton.Text = enabled and "ON" or "OFF"
+    toggle.Text = enabled and "ON" or "OFF"
 end)
