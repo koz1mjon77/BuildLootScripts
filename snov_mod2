@@ -1,30 +1,48 @@
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
 
-local event = Instance.new("RemoteEvent")
-event.Name = "TeleportEvent"
-event.Parent = ReplicatedStorage
+local player = Players.LocalPlayer
+local event = RS:WaitForChild("TeleportEvent")
 
-local savedPositions = {}
+local enabled = true
 
-event.OnServerEvent:Connect(function(player, action)
-    local character = player.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
+local gui = Instance.new("ScreenGui")
+gui.Name = "TeleportMenu"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
 
-    if not root then return end
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(190, 190)
+frame.Position = UDim2.new(0, 20, 0.4, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30,30,40)
+frame.Parent = gui
 
-    if action == "MARK" then
-        savedPositions[player.UserId] = root.CFrame
+local function button(name, y, callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1,-20,0,45)
+    b.Position = UDim2.fromOffset(10,y)
+    b.Text = name
+    b.TextScaled = true
+    b.Parent = frame
+    b.Activated:Connect(callback)
+    return b
+end
 
-    elseif action == "TELEPORT" then
-        local position = savedPositions[player.UserId]
-
-        if position then
-            character:PivotTo(position + Vector3.new(0, 3, 0))
-        end
+button("📍 BELGILASH",10,function()
+    if enabled then
+        event:FireServer("MARK")
     end
 end)
 
-game.Players.PlayerRemoving:Connect(function(player)
-    savedPositions[player.UserId] = nil
+button("🚀 TELEPORT",65,function()
+    if enabled then
+        event:FireServer("TELEPORT")
+    end
+end)
+
+local toggle
+toggle = button("ON",120,function()
+    enabled = not enabled
+    toggle.Text = enabled and "ON" or "OFF"
 end)
