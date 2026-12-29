@@ -1,26 +1,30 @@
-local player = game.Players.LocalPlayer
-local event = game.ReplicatedStorage:WaitForChild("AdminModeEvent")
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "AdminToggle"
-gui.Parent = player:WaitForChild("PlayerGui")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local button = Instance.new("TextButton")
-button.Size = UDim2.fromOffset(170, 50)
-button.Position = UDim2.new(0, 20, 0.5, 0)
-button.Text = "ADMIN: OFF"
-button.TextSize = 20
-button.BackgroundColor3 = Color3.fromRGB(150, 30, 30)
-button.Parent = gui
+local event = Instance.new("RemoteEvent")
+event.Name = "TeleportEvent"
+event.Parent = ReplicatedStorage
 
-local enabled = false
+local savedPositions = {}
 
-button.MouseButton1Click:Connect(function()
-	enabled = not enabled
-	event:FireServer(enabled)
+event.OnServerEvent:Connect(function(player, action)
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
 
-	button.Text = enabled and "ADMIN: ON" or "ADMIN: OFF"
-	button.BackgroundColor3 = enabled
-		and Color3.fromRGB(0, 170, 60)
-		or Color3.fromRGB(150, 30, 30)
+    if not root then return end
+
+    if action == "MARK" then
+        savedPositions[player.UserId] = root.CFrame
+
+    elseif action == "TELEPORT" then
+        local position = savedPositions[player.UserId]
+
+        if position then
+            character:PivotTo(position + Vector3.new(0, 3, 0))
+        end
+    end
+end)
+
+game.Players.PlayerRemoving:Connect(function(player)
+    savedPositions[player.UserId] = nil
 end)
