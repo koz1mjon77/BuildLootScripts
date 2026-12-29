@@ -6,25 +6,38 @@ local function setupCharacter(character)
     local humanoid = character:WaitForChild("Humanoid")
 
     local attachment = Instance.new("Attachment")
-    attachment.Position = Vector3.new(0, -2.5, 0)
+    attachment.Position = Vector3.new(0, -2.7, 0)
     attachment.Parent = root
 
     local dust = Instance.new("ParticleEmitter")
     dust.Name = "NinjaDust"
     dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
-    dust.Color = ColorSequence.new(Color3.fromRGB(90, 90, 90))
-    dust.Rate = 0
-    dust.Lifetime = NumberRange.new(0.4, 0.8)
-    dust.Speed = NumberRange.new(2, 5)
-    dust.SpreadAngle = Vector2.new(180, 180)
-    dust.Size = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 0.5),
-        NumberSequenceKeypoint.new(1, 2)
+
+    dust.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(65, 65, 65)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(125, 125, 125))
     })
+
+    dust.Rate = 0
+    dust.Lifetime = NumberRange.new(0.8, 1.4)
+    dust.Speed = NumberRange.new(3, 7)
+    dust.SpreadAngle = Vector2.new(180, 180)
+    dust.Rotation = NumberRange.new(0, 360)
+    dust.RotSpeed = NumberRange.new(-90, 90)
+    dust.LightEmission = 0
+    dust.LightInfluence = 0
+
+    dust.Size = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 1.5),
+        NumberSequenceKeypoint.new(0.5, 3),
+        NumberSequenceKeypoint.new(1, 4)
+    })
+
     dust.Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 0.3),
+        NumberSequenceKeypoint.new(0, 0.1),
         NumberSequenceKeypoint.new(1, 1)
     })
+
     dust.Parent = attachment
 
     local connection
@@ -36,7 +49,7 @@ local function setupCharacter(character)
 
         if humanoid.MoveDirection.Magnitude > 0.1
             and humanoid.FloorMaterial ~= Enum.Material.Air then
-            dust.Rate = 18
+            dust.Rate = 45
         else
             dust.Rate = 0
         end
