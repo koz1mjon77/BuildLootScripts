@@ -1,35 +1,39 @@
-local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
 
-local event = Instance.new("RemoteEvent")
-event.Name = "CloneItemEvent"
-event.Parent = RS
+local gui = Instance.new("ScreenGui")
+gui.Name = "SlideMenu"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
 
-local cooldown = {}
+local button = Instance.new("TextButton")
+button.Size = UDim2.fromOffset(160, 50)
+button.Position = UDim2.new(0, 20, 0.5, 0)
+button.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+button.TextColor3 = Color3.new(1, 1, 1)
+button.TextScaled = true
+button.Text = "SLIDE"
+button.Parent = gui
 
-event.OnServerEvent:Connect(function(player)
-    if cooldown[player] then return end
-    cooldown[player] = true
+local cooldown = false
+
+button.MouseButton1Click:Connect(function()
+    if cooldown then return end
+    cooldown = true
 
     local character = player.Character
-    local backpack = player:FindFirstChild("Backpack")
-    local tool = character and character:FindFirstChildOfClass("Tool")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local root = character and character:FindFirstChild("HumanoidRootPart")
 
-    if tool and backpack then
-        local count = 0
+    if humanoid and root and humanoid.Health > 0 then
+        local direction = humanoid.MoveDirection
 
-        for _, item in ipairs(backpack:GetChildren()) do
-            if item:IsA("Tool") and item.Name == tool.Name then
-                count += 1
-            end
-        end
-
-        if count < 3 then
-            tool.Archivable = true
-            local clone = tool:Clone()
-            clone.Parent = backpack
+        if direction.Magnitude > 0 then
+            root.AssemblyLinearVelocity =
+                direction.Unit * 65 + Vector3.new(0, 2, 0)
         end
     end
 
-    task.wait(1)
-    cooldown[player] = nil
+    task.wait(1.5)
+    cooldown = false
 end)
