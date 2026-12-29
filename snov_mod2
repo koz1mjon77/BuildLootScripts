@@ -1,28 +1,20 @@
 local player = game.Players.LocalPlayer
-local event = game.ReplicatedStorage:WaitForChild("MiniEvent")
+local event = game.ReplicatedStorage:WaitForChild("CloneItemEvent")
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "MiniMenu"
+gui.Name = "CloneMenu"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local button = Instance.new("TextButton")
-button.Size = UDim2.new(0, 150, 0, 45)
+button.Size = UDim2.fromOffset(170, 50)
 button.Position = UDim2.new(0, 20, 0.5, 0)
-button.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+button.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
 button.TextColor3 = Color3.new(1, 1, 1)
-button.TextSize = 18
-button.Text = "Mini Mode: OFF"
+button.TextScaled = true
+button.Text = "CLONE ITEM"
 button.Parent = gui
 
-local enabled = false
-
 button.MouseButton1Click:Connect(function()
-	enabled = not enabled
-	event:FireServer(enabled)
-
-	button.Text = enabled and "Mini Mode: ON" or "Mini Mode: OFF"
-	button.BackgroundColor3 = enabled
-		and Color3.fromRGB(0, 160, 70)
-		or Color3.fromRGB(35, 35, 35)
+    event:FireServer()
 end)
