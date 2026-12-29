@@ -1,29 +1,35 @@
-local RS = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+local Players = game:GetService("Players")
 
-local event = Instance.new("RemoteEvent")
-event.Name = "MiniEvent"
-event.Parent = RS
+local player = Players.LocalPlayer
 
-event.OnServerEvent:Connect(function(player, enabled)
-	local char = player.Character
-	if not char then return end
+local function setupCharacter(character)
+	local humanoid = character:WaitForChild("Humanoid")
+	local extraJumpUsed = false
 
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	if not hum then return end
-
-	if hum.RigType ~= Enum.HumanoidRigType.R15 then return end
-
-	local scales = {
-		"BodyHeightScale",
-		"BodyWidthScale",
-		"BodyDepthScale",
-		"HeadScale"
-	}
-
-	for _, name in ipairs(scales) do
-		local value = hum:FindFirstChild(name)
-		if value then
-			value.Value = enabled and 0.5 or 1
+	humanoid.StateChanged:Connect(function(old, new)
+		if new == Enum.HumanoidStateType.Landed
+		or new == Enum.HumanoidStateType.Running then
+			extraJumpUsed = false
 		end
-	end
-end)
+	end)
+
+	UIS.JumpRequest:Connect(function()
+		if humanoid.Health <= 0 then return end
+
+		if humanoid:GetState() == Enum.HumanoidStateType.Freefall
+		and not extraJumpUsed then
+
+			extraJumpUsed = true
+			humanoid:ChangeState(
+				Enum.HumanoidStateType.Jumping
+			)
+		end
+	end)
+end
+
+player.CharacterAdded:Connect(setupCharacter)
+
+if player.Character then
+	setupCharacter(player.Character)
+end
