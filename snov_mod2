@@ -1,164 +1,62 @@
 
--- BUILD LOOT | ALL IN ONE MENU
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-
 local player = Players.LocalPlayer
 
-local states = {
-    Noclip = false,
-    GodMode = false,
-    AntiKnockback = false,
-    LaserProtection = false,
-    Spider = false
-}
-
-local slideCooldown = false
+local enabled = false
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "BuildLootMenu"
+gui.Name = "InstantStealMenu"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(220, 310)
-frame.Position = UDim2.new(0, 20, 0.5, -155)
-frame.BackgroundColor3 = Color3.fromRGB(25,25,35)
+frame.Size = UDim2.new(0, 220, 0, 145)
+frame.Position = UDim2.new(0.5, -110, 0.5, -70)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 frame.Active = true
+frame.Draggable = true
 frame.Parent = gui
 
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0,12)
-corner.Parent = frame
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1,0,0,40)
+title.Size = UDim2.new(1, 0, 0, 40)
 title.BackgroundTransparency = 1
-title.Text = "BUILD LOOT MENU"
+title.Text = "⚡ INSTANT STEAL"
 title.TextColor3 = Color3.new(1,1,1)
-title.TextScaled = true
+title.TextSize = 19
+title.Font = Enum.Font.GothamBold
 title.Parent = frame
 
--- SURILADIGAN MENU
-local dragging, dragStart, startPos
+local toggle = Instance.new("TextButton")
+toggle.Size = UDim2.new(0.8, 0, 0, 42)
+toggle.Position = UDim2.new(0.1, 0, 0, 50)
+toggle.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+toggle.Text = "OFF"
+toggle.TextColor3 = Color3.new(1,1,1)
+toggle.TextSize = 18
+toggle.Font = Enum.Font.GothamBold
+toggle.Parent = frame
 
-title.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = true
-        dragStart = input.Position
-        startPos = frame.Position
-    end
-end)
+Instance.new("UICorner", toggle).CornerRadius = UDim.new(0, 8)
 
-UserInputService.InputChanged:Connect(function(input)
-    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-        local delta = input.Position - dragStart
-        frame.Position = UDim2.new(
-            startPos.X.Scale, startPos.X.Offset + delta.X,
-            startPos.Y.Scale, startPos.Y.Offset + delta.Y
-        )
-    end
-end)
+local info = Instance.new("TextLabel")
+info.Size = UDim2.new(1, 0, 0, 30)
+info.Position = UDim2.new(0, 0, 0, 105)
+info.BackgroundTransparency = 1
+info.Text = "E orqali darhol olish"
+info.TextColor3 = Color3.new(1,1,1)
+info.TextSize = 13
+info.Parent = frame
 
-UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = false
-    end
-end)
+toggle.MouseButton1Click:Connect(function()
+	enabled = not enabled
 
-local function makeButton(name, y)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1,-20,0,38)
-    b.Position = UDim2.fromOffset(10,y)
-    b.BackgroundColor3 = Color3.fromRGB(55,55,70)
-    b.TextColor3 = Color3.new(1,1,1)
-    b.TextScaled = true
-    b.Text = name .. ": OFF"
-    b.Parent = frame
-
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0,8)
-    c.Parent = b
-
-    b.Activated:Connect(function()
-        states[name] = not states[name]
-        b.Text = name .. (states[name] and ": ON" or ": OFF")
-        b.BackgroundColor3 = states[name]
-            and Color3.fromRGB(30,140,75)
-            or Color3.fromRGB(55,55,70)
-
-        player:SetAttribute(name, states[name])
-    end)
-end
-
-makeButton("Noclip",45)
-makeButton("GodMode",87)
-makeButton("AntiKnockback",129)
-makeButton("LaserProtection",171)
-makeButton("Spider",213)
-
-local slide = Instance.new("TextButton")
-slide.Size = UDim2.new(1,-20,0,38)
-slide.Position = UDim2.fromOffset(10,255)
-slide.Text = "SLIDE"
-slide.TextScaled = true
-slide.Parent = frame
-
-slide.Activated:Connect(function()
-    if slideCooldown then return end
-    slideCooldown = true
-
-    local char = player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-
-    if hum and root and hum.Health > 0 then
-        local dir = hum.MoveDirection
-        if dir.Magnitude > 0 then
-            root.AssemblyLinearVelocity =
-                dir.Unit * 65 + Vector3.new(0,8,0)
-        end
-    end
-
-    task.wait(1.5)
-    slideCooldown = false
-end)
-
-RunService.Heartbeat:Connect(function()
-    local char = player.Character
-    if not char then return end
-
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    local root = char:FindFirstChild("HumanoidRootPart")
-
-    if states.Noclip then
-        for _, part in ipairs(char:GetDescendants()) do
-            if part:IsA("BasePart") then
-                part.CanCollide = false
-            end
-        end
-    end
-
-    if hum and states.AntiKnockback and root then
-        root.AssemblyLinearVelocity = Vector3.zero
-        root.AssemblyAngularVelocity = Vector3.zero
-    end
-
-    if states.Spider and hum and root and hum.MoveDirection.Magnitude > 0.1 then
-        local params = RaycastParams.new()
-        params.FilterType = Enum.RaycastFilterType.Exclude
-        params.FilterDescendantsInstances = {char}
-
-        local result = workspace:Raycast(
-            root.Position + Vector3.new(0,1,0),
-            hum.MoveDirection.Unit * 3,
-            params
-        )
-
-        if result and math.abs(result.Normal.Y) < 0.3 then
-            root.AssemblyLinearVelocity =
-                Vector3.new(hum.MoveDirection.X*8,22,hum.MoveDirection.Z*8)
-        end
-    end
+	if enabled then
+		toggle.Text = "ON"
+		toggle.BackgroundColor3 = Color3.fromRGB(30, 170, 80)
+	else
+		toggle.Text = "OFF"
+		toggle.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+	end
 end)
