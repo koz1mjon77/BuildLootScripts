@@ -1,44 +1,55 @@
--- KIYIMLAR MENUSI
--- LocalScript
--- StarterPlayer > StarterPlayerScripts
-
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "ClothesMenu"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
-
-local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 280, 0, 330)
-frame.Position = UDim2.new(0, 20, 0.3, 0)
-frame.BackgroundColor3 = Color3.fromRGB(30,30,35)
-frame.Parent = gui
-
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1,0,0,45)
-title.Text = "👕 KIYIMLAR MENUSI"
-title.TextScaled = true
-title.BackgroundColor3 = Color3.fromRGB(20,20,25)
-title.TextColor3 = Color3.new(1,1,1)
-title.Parent = frame
-
-local items = {
-    {name = "Kiyim 1", id = 0},
-    {name = "Kiyim 2", id = 0},
-    {name = "Kiyim 3", id = 0},
+local outfits = {
+    {"👑 Golden King", 10323632497},
+    {"🥷 Shadow Ninja", 9572711986},
+    {"🐉 Red Ninja", 10817986832},
+    {"💎 Gold Ninja", 3032669255},
+    {"🛡️ Royal Knight", 10914703582},
+    {"❄️ Ice King", 0},
+    {"🌌 Galaxy Outfit", 0},
+    {"🤖 Cyber Legend", 0},
+    {"🖤 Black Phantom", 0},
+    {"⚔️ Dark Warrior", 0}
 }
 
-for i, item in ipairs(items) do
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(0.85,0,0,45)
-    button.Position = UDim2.new(0.075,0,0,55+(i-1)*55)
-    button.Text = item.name
-    button.TextScaled = true
-    button.Parent = frame
+local gui = Instance.new("ScreenGui")
+gui.Name = "LegendaryClothes"
+gui.ResetOnSpawn = false
+gui.Parent = player.PlayerGui
 
-    button.MouseButton1Click:Connect(function()
-        print("Tanlangan kiyim ID:", item.id)
+local open = Instance.new("TextButton")
+open.Size = UDim2.fromOffset(150, 45)
+open.Position = UDim2.new(0, 20, 0.4, 0)
+open.Text = "👕 KIYIMLAR"
+open.Parent = gui
+
+local frame = Instance.new("ScrollingFrame")
+frame.Size = UDim2.fromOffset(260, 330)
+frame.Position = UDim2.new(0, 20, 0.4, 50)
+frame.BackgroundColor3 = Color3.fromRGB(30,30,40)
+frame.CanvasSize = UDim2.new(0,0,0,500)
+frame.Visible = false
+frame.Parent = gui
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0,5)
+layout.Parent = frame
+
+open.MouseButton1Click:Connect(function()
+    frame.Visible = not frame.Visible
+end)
+
+for _, outfit in ipairs(outfits) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1,-10,0,42)
+    btn.Text = outfit[1]
+    btn.TextScaled = true
+    btn.Parent = frame
+
+    btn.MouseButton1Click:Connect(function()
+        print("Tanlangan kiyim:", outfit[1])
+        print("Asset ID:", outfit[2])
     end)
 end
