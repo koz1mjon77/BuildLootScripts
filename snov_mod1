@@ -1,32 +1,26 @@
 
-local RS = game:GetService("ReplicatedStorage")
+-- BUILD LOOT SERVER
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
-local event = RS:FindFirstChild("TeleportEvent")
-if not event then
-    event = Instance.new("RemoteEvent")
-    event.Name = "TeleportEvent"
-    event.Parent = RS
+local function setup(player)
+    local function characterAdded(char)
+        local hum = char:WaitForChild("Humanoid")
+
+        hum.HealthChanged:Connect(function()
+            if player:GetAttribute("GodMode") and hum.Health > 0 then
+                hum.Health = hum.MaxHealth
+            end
+        end)
+    end
+
+    player.CharacterAdded:Connect(characterAdded)
+    if player.Character then
+        task.spawn(characterAdded, player.Character)
+    end
 end
 
-local saved = {}
-
-event.OnServerEvent:Connect(function(player, action)
-    local char = player.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not root then return end
-
-    if action == "MARK" then
-        saved[player.UserId] = root.CFrame
-
-    elseif action == "TELEPORT" then
-        local pos = saved[player.UserId]
-        if pos then
-            char:PivotTo(pos + Vector3.new(0, 3, 0))
-        end
-    end
-end)
-
-Players.PlayerRemoving:Connect(function(player)
-    saved[player.UserId] = nil
-end)
+Players.PlayerAdded:Connect(setup)
+for _, p in ipairs(Players:GetPlayers()) do
+    task.spawn(setup, p)
+end
