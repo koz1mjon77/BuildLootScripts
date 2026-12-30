@@ -1,14 +1,5 @@
-local Players = game:GetService("Players")
-local player = Players.LocalPlayer
-
-local outfits = {
-    {"👑 Legendary 1", 97118097068276},
-    {"🔥 Legendary 2", 7020213212},
-    {"🥷 Legendary 3", 129176038873775},
-    {"💎 Legendary 4", 84181171518044},
-    {"⚡ Legendary 5", 119020796620806},
-    {"🖤 Legendary 6", 98028762233000}
-}
+local player = game.Players.LocalPlayer
+local event = game.ReplicatedStorage:WaitForChild("WearClothesEvent")
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "ClothesMenu"
@@ -16,53 +7,38 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local open = Instance.new("TextButton")
-open.Size = UDim2.fromOffset(160, 45)
-open.Position = UDim2.new(0, 20, 0.4, 0)
+open.Size = UDim2.fromOffset(150,45)
+open.Position = UDim2.new(0,20,0.4,0)
 open.Text = "👕 KIYIMLAR"
 open.TextScaled = true
 open.Parent = gui
 
-local frame = Instance.new("ScrollingFrame")
-frame.Size = UDim2.fromOffset(250, 300)
-frame.Position = UDim2.new(0, 20, 0.4, 50)
-frame.BackgroundColor3 = Color3.fromRGB(25,25,35)
-frame.CanvasSize = UDim2.new(0,0,0,300)
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(240,230)
+frame.Position = UDim2.new(0,20,0.4,50)
+frame.BackgroundColor3 = Color3.fromRGB(30,30,40)
 frame.Visible = false
 frame.Parent = gui
 
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0,5)
-layout.Parent = frame
+local names = {
+    {"👖 Black Jeans","Pants"},
+    {"🪽 Angel Wings","Wings"},
+    {"⚔️ Samurai Katanas","Katana"}
+}
 
-open.MouseButton1Click:Connect(function()
-    frame.Visible = not frame.Visible
-end)
-
-local function wearClothes(id)
-    local success, description = pcall(function()
-        return Players:GetHumanoidDescriptionFromOutfitId(id)
-    end)
-
-    if success and description then
-        local character = player.Character
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-
-        if humanoid then
-            humanoid:ApplyDescription(description)
-        end
-    else
-        warn("Kiyim topilmadi: " .. id)
-    end
-end
-
-for _, outfit in ipairs(outfits) do
+for i,v in ipairs(names) do
     local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1,-10,0,42)
-    btn.Text = outfit[1]
+    btn.Size = UDim2.new(1,-10,0,50)
+    btn.Position = UDim2.fromOffset(5,(i-1)*55+5)
+    btn.Text = v[1]
     btn.TextScaled = true
     btn.Parent = frame
 
     btn.MouseButton1Click:Connect(function()
-        wearClothes(outfit[2])
+        event:FireServer(v[2])
     end)
 end
+
+open.MouseButton1Click:Connect(function()
+    frame.Visible = not frame.Visible
+end)
