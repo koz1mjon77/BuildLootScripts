@@ -1,89 +1,40 @@
-
 local Players = game:GetService("Players")
-local UIS = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
+local event = Instance.new("RemoteEvent")
+event.Name = "WearClothesEvent"
+event.Parent = game.ReplicatedStorage
 
-local player = Players.LocalPlayer
-local flying = false
-local speed = 60
-local bv, bg, connection
+event.OnServerEvent:Connect(function(player, item)
+    local character = player.Character
+    if not character then return end
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "FlyMenu"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
 
-local button = Instance.new("TextButton")
-button.Size = UDim2.fromOffset(140, 50)
-button.Position = UDim2.new(0, 20, 0.5, 0)
-button.Text = "FLY: OFF"
-button.TextSize = 20
-button.Parent = gui
+    local ok, desc = pcall(function()
+        return humanoid:GetAppliedDescription()
+    end)
+    if not ok then return end
 
-local function stopFly()
-    flying = false
-    if connection then connection:Disconnect() end
-    if bv then bv:Destroy() end
-    if bg then bg:Destroy() end
+    if item == "Pants" then
+        desc.Pants = 119020796620806
 
-    local char = player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then hum.PlatformStand = false end
-
-    button.Text = "FLY: OFF"
-    button.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
-end
-
-local function startFly()
-    local char = player.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not root or not hum then return end
-
-    flying = true
-    hum.PlatformStand = true
-
-    bv = Instance.new("BodyVelocity")
-    bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
-    bv.Parent = root
-
-    bg = Instance.new("BodyGyro")
-    bg.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
-    bg.P = 10000
-    bg.Parent = root
-
-    connection = RunService.RenderStepped:Connect(function()
-        if not root.Parent then
-            stopFly()
-            return
+    elseif item == "Wings" then
+        desc.BackAccessory = tostring(desc.BackAccessory)
+        if desc.BackAccessory == "" then
+            desc.BackAccessory = "84181171518044"
+        else
+            desc.BackAccessory ..= ",84181171518044"
         end
 
-        local camera = workspace.CurrentCamera
-        local dir = Vector3.zero
-
-        if UIS:IsKeyDown(Enum.KeyCode.W) then dir += camera.CFrame.LookVector end
-        if UIS:IsKeyDown(Enum.KeyCode.S) then dir -= camera.CFrame.LookVector end
-        if UIS:IsKeyDown(Enum.KeyCode.A) then dir -= camera.CFrame.RightVector end
-        if UIS:IsKeyDown(Enum.KeyCode.D) then dir += camera.CFrame.RightVector end
-        if UIS:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.yAxis end
-        if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.yAxis end
-
-        bv.Velocity = dir.Magnitude > 0 and dir.Unit * speed or Vector3.zero
-        bg.CFrame = camera.CFrame
-    end)
-
-    button.Text = "FLY: ON"
-    button.BackgroundColor3 = Color3.fromRGB(30, 160, 90)
-end
-
-button.MouseButton1Click:Connect(function()
-    if flying then
-        stopFly()
-    else
-        startFly()
+    elseif item == "Katana" then
+        if desc.WaistAccessory == "" then
+            desc.WaistAccessory = "98028762233000"
+        else
+            desc.WaistAccessory ..= ",98028762233000"
+        end
     end
-end)
 
-player.CharacterAdded:Connect(function()
-    stopFly()
+    pcall(function()
+        humanoid:ApplyDescriptionAsync(desc)
+    end)
 end)
