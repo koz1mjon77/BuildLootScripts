@@ -1,60 +1,89 @@
 
 local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
 local player = Players.LocalPlayer
+local flying = false
+local speed = 60
+local bv, bg, connection
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "FreeFireEmotes"
+gui.Name = "FlyMenu"
 gui.ResetOnSpawn = false
-gui.Parent = player.PlayerGui
+gui.Parent = player:WaitForChild("PlayerGui")
 
-local open = Instance.new("TextButton")
-open.Size = UDim2.fromOffset(130,45)
-open.Position = UDim2.new(1,-150,0.5,-25)
-open.Text = "EMOTE MENU"
-open.TextSize = 16
-open.Parent = gui
+local button = Instance.new("TextButton")
+button.Size = UDim2.fromOffset(140, 50)
+button.Position = UDim2.new(0, 20, 0.5, 0)
+button.Text = "FLY: OFF"
+button.TextSize = 20
+button.Parent = gui
 
-local panel = Instance.new("Frame")
-panel.Size = UDim2.fromOffset(240,350)
-panel.Position = UDim2.new(1,-260,0.5,-175)
-panel.BackgroundColor3 = Color3.fromRGB(25,25,35)
-panel.Visible = false
-panel.Parent = gui
+local function stopFly()
+    flying = false
+    if connection then connection:Disconnect() end
+    if bv then bv:Destroy() end
+    if bg then bg:Destroy() end
 
-local list = Instance.new("UIListLayout")
-list.Padding = UDim.new(0,5)
-list.Parent = panel
+    local char = player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then hum.PlatformStand = false end
 
-local emotes = {
-    "Dance",
-    "Victory",
-    "Clap",
-    "Wave",
-    "Salute",
-    "Cheer",
-    "Laugh",
-    "Point",
-    "Flex",
-    "Sit"
-}
-
-for _,name in ipairs(emotes) do
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1,-10,0,30)
-    b.BackgroundColor3 = Color3.fromRGB(75,55,140)
-    b.TextColor3 = Color3.new(1,1,1)
-    b.Text = name
-    b.Parent = panel
-
-    b.MouseButton1Click:Connect(function()
-        local char = player.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if hum then
-            hum:PlayEmote(name)
-        end
-    end)
+    button.Text = "FLY: OFF"
+    button.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
 end
 
-open.MouseButton1Click:Connect(function()
-    panel.Visible = not panel.Visible
+local function startFly()
+    local char = player.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not root or not hum then return end
+
+    flying = true
+    hum.PlatformStand = true
+
+    bv = Instance.new("BodyVelocity")
+    bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+    bv.Parent = root
+
+    bg = Instance.new("BodyGyro")
+    bg.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
+    bg.P = 10000
+    bg.Parent = root
+
+    connection = RunService.RenderStepped:Connect(function()
+        if not root.Parent then
+            stopFly()
+            return
+        end
+
+        local camera = workspace.CurrentCamera
+        local dir = Vector3.zero
+
+        if UIS:IsKeyDown(Enum.KeyCode.W) then dir += camera.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.S) then dir -= camera.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.A) then dir -= camera.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.D) then dir += camera.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.yAxis end
+        if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.yAxis end
+
+        bv.Velocity = dir.Magnitude > 0 and dir.Unit * speed or Vector3.zero
+        bg.CFrame = camera.CFrame
+    end)
+
+    button.Text = "FLY: ON"
+    button.BackgroundColor3 = Color3.fromRGB(30, 160, 90)
+end
+
+button.MouseButton1Click:Connect(function()
+    if flying then
+        stopFly()
+    else
+        startFly()
+    end
+end)
+
+player.CharacterAdded:Connect(function()
+    stopFly()
 end)
