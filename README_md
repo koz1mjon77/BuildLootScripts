@@ -1,0 +1,22 @@
+
+# Roblox Addons Manager
+
+Windows desktop application.
+
+## Features
+- Add Lua and Luau scripts
+- Enable and disable script entries
+- Remove scripts
+- Open Roblox website
+- Open GitHub
+
+## Run
+Install Python 3 and run:
+
+    python main.py
+
+## Build EXE
+
+    python -m pip install pyinstaller
+
+    python -m PyInstaller --onefile --windowed main.py
