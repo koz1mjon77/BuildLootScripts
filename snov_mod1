@@ -1,26 +1,45 @@
-
--- BUILD LOOT SERVER
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
 
-local function setup(player)
-    local function characterAdded(char)
-        local hum = char:WaitForChild("Humanoid")
+local gui = Instance.new("ScreenGui")
+gui.Name = "CloneMenu"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
 
-        hum.HealthChanged:Connect(function()
-            if player:GetAttribute("GodMode") and hum.Health > 0 then
-                hum.Health = hum.MaxHealth
-            end
-        end)
+local btn = Instance.new("TextButton")
+btn.Size = UDim2.new(0, 150, 0, 45)
+btn.Position = UDim2.new(0, 20, 0, 200)
+btn.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+btn.TextColor3 = Color3.new(1, 1, 1)
+btn.Text = "CLONE"
+btn.TextSize = 20
+btn.Parent = gui
+
+local clone
+
+btn.MouseButton1Click:Connect(function()
+    local character = player.Character
+    if not character then return end
+
+    if clone then
+        clone:Destroy()
+        clone = nil
+        btn.Text = "CLONE"
+        return
     end
 
-    player.CharacterAdded:Connect(characterAdded)
-    if player.Character then
-        task.spawn(characterAdded, player.Character)
-    end
-end
+    character.Archivable = true
+    clone = character:Clone()
+    clone.Name = player.Name .. "_Clone"
 
-Players.PlayerAdded:Connect(setup)
-for _, p in ipairs(Players:GetPlayers()) do
-    task.spawn(setup, p)
-end
+    for _, v in ipairs(clone:GetDescendants()) do
+        if v:IsA("Script") or v:IsA("LocalScript") then
+            v:Destroy()
+        end
+    end
+
+    clone.Parent = workspace
+    clone:PivotTo(character:GetPivot() * CFrame.new(5, 0, 0))
+
+    btn.Text = "CLONE OFF"
+end)
