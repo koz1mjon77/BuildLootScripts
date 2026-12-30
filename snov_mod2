@@ -2,34 +2,31 @@ local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 
 local outfits = {
-    {"👑 Golden King", 10323632497},
-    {"🥷 Shadow Ninja", 9572711986},
-    {"🐉 Red Ninja", 10817986832},
-    {"💎 Gold Ninja", 3032669255},
-    {"🛡️ Royal Knight", 10914703582},
-    {"❄️ Ice King", 0},
-    {"🌌 Galaxy Outfit", 0},
-    {"🤖 Cyber Legend", 0},
-    {"🖤 Black Phantom", 0},
-    {"⚔️ Dark Warrior", 0}
+    {"👑 Legendary 1", 97118097068276},
+    {"🔥 Legendary 2", 7020213212},
+    {"🥷 Legendary 3", 129176038873775},
+    {"💎 Legendary 4", 84181171518044},
+    {"⚡ Legendary 5", 119020796620806},
+    {"🖤 Legendary 6", 98028762233000}
 }
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "LegendaryClothes"
+gui.Name = "ClothesMenu"
 gui.ResetOnSpawn = false
-gui.Parent = player.PlayerGui
+gui.Parent = player:WaitForChild("PlayerGui")
 
 local open = Instance.new("TextButton")
-open.Size = UDim2.fromOffset(150, 45)
+open.Size = UDim2.fromOffset(160, 45)
 open.Position = UDim2.new(0, 20, 0.4, 0)
 open.Text = "👕 KIYIMLAR"
+open.TextScaled = true
 open.Parent = gui
 
 local frame = Instance.new("ScrollingFrame")
-frame.Size = UDim2.fromOffset(260, 330)
+frame.Size = UDim2.fromOffset(250, 300)
 frame.Position = UDim2.new(0, 20, 0.4, 50)
-frame.BackgroundColor3 = Color3.fromRGB(30,30,40)
-frame.CanvasSize = UDim2.new(0,0,0,500)
+frame.BackgroundColor3 = Color3.fromRGB(25,25,35)
+frame.CanvasSize = UDim2.new(0,0,0,300)
 frame.Visible = false
 frame.Parent = gui
 
@@ -41,6 +38,23 @@ open.MouseButton1Click:Connect(function()
     frame.Visible = not frame.Visible
 end)
 
+local function wearClothes(id)
+    local success, description = pcall(function()
+        return Players:GetHumanoidDescriptionFromOutfitId(id)
+    end)
+
+    if success and description then
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+        if humanoid then
+            humanoid:ApplyDescription(description)
+        end
+    else
+        warn("Kiyim topilmadi: " .. id)
+    end
+end
+
 for _, outfit in ipairs(outfits) do
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1,-10,0,42)
@@ -49,7 +63,6 @@ for _, outfit in ipairs(outfits) do
     btn.Parent = frame
 
     btn.MouseButton1Click:Connect(function()
-        print("Tanlangan kiyim:", outfit[1])
-        print("Asset ID:", outfit[2])
+        wearClothes(outfit[2])
     end)
 end
