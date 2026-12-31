@@ -1,27 +1,69 @@
-local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
 
-task.wait(5) -- o'yin yuklanishini kutadi
-workspace.Gravity = 40
+local function mukofot(char)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not hum or not root then return end
 
-for i = 1, 300 do
-	for _, player in Players:GetPlayers() do
-		local char = player.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		if root then
-			local part = Instance.new("Part")
-			part.Size = Vector3.new(4, 4, 4)
-			part.Position = root.Position + Vector3.new(math.random(-30, 30), 60, math.random(-30, 30))
-			part.BrickColor = BrickColor.Random()
-			part.Parent = workspace
-			Debris:AddItem(part, 10) -- 10 soniyadan keyin o'chadi
-
-			if i % 50 == 0 then
-				root.AssemblyLinearVelocity = Vector3.new(0, 100, 0)
-			end
-		end
+	local n = math.random(1, 4)
+	if n == 1 then
+		hum.WalkSpeed = 50 -- tezlik
+	elseif n == 2 then
+		hum.UseJumpPower = true
+		hum.JumpPower = 120 -- baland sakrash
+	elseif n == 3 then
+		hum.MaxHealth = 300 -- ko'p jon
+		hum.Health = 300
+	else
+		root.AssemblyLinearVelocity = Vector3.new(0, 200, 0) -- omadsiz: uchib ketasiz
 	end
-	task.wait(0.1)
 end
 
-workspace.Gravity = 196.2 -- normal holatga qaytadi
+local function inventargaBer(player)
+	local tool = Instance.new("Tool")
+	tool.Name = "Lucky Block"
+
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(2, 2, 2)
+	handle.Color = Color3.fromRGB(255, 200, 0)
+	handle.Material = Enum.Material.Neon
+	handle.Parent = tool
+
+	local ochildi = false
+	tool.Activated:Connect(function()
+		if ochildi then return end
+		ochildi = true
+		mukofot(tool.Parent)
+		tool:Destroy()
+	end)
+
+	tool.Parent = player.Backpack
+end
+
+while true do
+	task.wait(3) -- har 3 soniyada bitta blok
+
+	local block = Instance.new("Part")
+	block.Size = Vector3.new(4, 4, 4)
+	block.Color = Color3.fromRGB(255, 200, 0)
+	block.Material = Enum.Material.Neon
+	block.Position = Vector3.new(math.random(-50, 50), 80, math.random(-50, 50))
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Olish"
+	prompt.ObjectText = "Lucky Block"
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = block
+
+	local olindi = false
+	prompt.Triggered:Connect(function(player)
+		if olindi then return end
+		olindi = true
+		block:Destroy()
+		inventargaBer(player)
+	end)
+
+	block.Parent = workspace
+	Debris:AddItem(block, 30) -- olinmasa, 30 soniyada yo'qoladi
+end
