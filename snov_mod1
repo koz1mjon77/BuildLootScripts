@@ -1,34 +1,62 @@
-local Debris = game:GetService("Debris")
+local function yasa(s) -- s = o'lcham
+	local body = Instance.new("Part")
+	body.Name = "Handle"
+	body.Size = Vector3.new(s, s, s)
+	body.Color = Color3.fromRGB(255, 200, 0)
+
+	for _, face in Enum.NormalId:GetEnumItems() do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		local text = Instance.new("TextLabel")
+		text.Size = UDim2.fromScale(1, 1)
+		text.BackgroundTransparency = 1
+		text.Text = "??"
+		text.TextScaled = true
+		text.Font = Enum.Font.FredokaOne
+		text.TextColor3 = Color3.new(1, 1, 1)
+		text.TextStrokeTransparency = 0
+		text.Parent = gui
+		gui.Parent = body
+	end
+
+	for _, tomon in {-1, 1} do
+		for i = 0, 2 do -- har qanotda 3 ta pat
+			local pat = Instance.new("Part")
+			pat.Size = Vector3.new(s * (0.8 - i * 0.2), s * 0.2, s * 0.15)
+			pat.Color = Color3.new(1, 1, 1)
+			pat.CanCollide = false
+			pat.Massless = true
+			pat.CFrame = body.CFrame * CFrame.new(
+				tomon * (s / 2 + pat.Size.X / 2), s * (0.25 - i * 0.2), 0)
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = body
+			weld.Part1 = pat
+			weld.Parent = pat
+			pat.Parent = body
+		end
+	end
+	return body
+end
 
 local function mukofot(char)
 	local hum = char:FindFirstChildOfClass("Humanoid")
-	local root = char:FindFirstChild("HumanoidRootPart")
-	if not hum or not root then return end
-
-	local n = math.random(1, 4)
+	if not hum then return end
+	local n = math.random(1, 3)
 	if n == 1 then
-		hum.WalkSpeed = 50 -- tezlik
+		hum.WalkSpeed = 50
 	elseif n == 2 then
 		hum.UseJumpPower = true
-		hum.JumpPower = 120 -- baland sakrash
-	elseif n == 3 then
-		hum.MaxHealth = 300 -- ko'p jon
-		hum.Health = 300
+		hum.JumpPower = 120
 	else
-		root.AssemblyLinearVelocity = Vector3.new(0, 200, 0) -- omadsiz: uchib ketasiz
+		hum.MaxHealth = 300
+		hum.Health = 300
 	end
 end
 
 local function inventargaBer(player)
 	local tool = Instance.new("Tool")
 	tool.Name = "Lucky Block"
-
-	local handle = Instance.new("Part")
-	handle.Name = "Handle"
-	handle.Size = Vector3.new(2, 2, 2)
-	handle.Color = Color3.fromRGB(255, 200, 0)
-	handle.Material = Enum.Material.Neon
-	handle.Parent = tool
+	yasa(1.5).Parent = tool
 
 	local ochildi = false
 	tool.Activated:Connect(function()
@@ -37,22 +65,22 @@ local function inventargaBer(player)
 		mukofot(tool.Parent)
 		tool:Destroy()
 	end)
-
 	tool.Parent = player.Backpack
 end
 
 while true do
-	task.wait(3) -- har 3 soniyada bitta blok
-
-	local block = Instance.new("Part")
-	block.Size = Vector3.new(4, 4, 4)
-	block.Color = Color3.fromRGB(255, 200, 0)
-	block.Material = Enum.Material.Neon
+	task.wait(5)
+	local block = yasa(4)
 	block.Position = Vector3.new(math.random(-50, 50), 80, math.random(-50, 50))
+	-- qanotlar blok bilan birga ko'chishi uchun
+	for _, pat in block:GetChildren() do
+		if pat:IsA("BasePart") then
+			pat.Position += block.Position
+		end
+	end
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Olish"
-	prompt.ObjectText = "Lucky Block"
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = block
 
@@ -63,7 +91,6 @@ while true do
 		block:Destroy()
 		inventargaBer(player)
 	end)
-
 	block.Parent = workspace
-	Debris:AddItem(block, 30) -- olinmasa, 30 soniyada yo'qoladi
+	game:GetService("Debris"):AddItem(block, 30)
 end
