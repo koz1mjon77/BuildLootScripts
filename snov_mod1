@@ -1,40 +1,27 @@
 local Players = game:GetService("Players")
-local event = Instance.new("RemoteEvent")
-event.Name = "WearClothesEvent"
-event.Parent = game.ReplicatedStorage
+local Debris = game:GetService("Debris")
 
-event.OnServerEvent:Connect(function(player, item)
-    local character = player.Character
-    if not character then return end
+task.wait(5) -- o'yin yuklanishini kutadi
+workspace.Gravity = 40
 
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if not humanoid then return end
+for i = 1, 300 do
+	for _, player in Players:GetPlayers() do
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if root then
+			local part = Instance.new("Part")
+			part.Size = Vector3.new(4, 4, 4)
+			part.Position = root.Position + Vector3.new(math.random(-30, 30), 60, math.random(-30, 30))
+			part.BrickColor = BrickColor.Random()
+			part.Parent = workspace
+			Debris:AddItem(part, 10) -- 10 soniyadan keyin o'chadi
 
-    local ok, desc = pcall(function()
-        return humanoid:GetAppliedDescription()
-    end)
-    if not ok then return end
+			if i % 50 == 0 then
+				root.AssemblyLinearVelocity = Vector3.new(0, 100, 0)
+			end
+		end
+	end
+	task.wait(0.1)
+end
 
-    if item == "Pants" then
-        desc.Pants = 119020796620806
-
-    elseif item == "Wings" then
-        desc.BackAccessory = tostring(desc.BackAccessory)
-        if desc.BackAccessory == "" then
-            desc.BackAccessory = "84181171518044"
-        else
-            desc.BackAccessory ..= ",84181171518044"
-        end
-
-    elseif item == "Katana" then
-        if desc.WaistAccessory == "" then
-            desc.WaistAccessory = "98028762233000"
-        else
-            desc.WaistAccessory ..= ",98028762233000"
-        end
-    end
-
-    pcall(function()
-        humanoid:ApplyDescriptionAsync(desc)
-    end)
-end)
+workspace.Gravity = 196.2 -- normal holatga qaytadi
