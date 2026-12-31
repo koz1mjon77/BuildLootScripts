@@ -1,93 +1,18 @@
-local KOK = Color3.fromRGB(60, 210, 230)
+local asl = script.Parent
 
-local function qism(parent, size, color, cf)
-	local p = Instance.new("Part")
-	p.Size, p.Color, p.CFrame = size, color, cf
-	p.Material = Enum.Material.Ice
-	p.CanCollide, p.Massless = false, true
-	p.Parent = parent
-	return p
-end
+local prompt = Instance.new("ProximityPrompt")
+prompt.ActionText = "Nusxalash"
+prompt.RequiresLineOfSight = false
+prompt.Parent = asl
 
-local function yasa(parent, s, joy)
-	local body = qism(parent, Vector3.new(s, s, s), Color3.fromRGB(20, 80, 200), CFrame.new(joy))
-	body.Name = "Handle"
-	local function ulash(size, offset)
-		local p = qism(body, size, KOK, body.CFrame * offset)
-		local w = Instance.new("WeldConstraint")
-		w.Part0, w.Part1, w.Parent = body, p, p
-	end
-	-- ramka
-	for _, y in {-0.5, 0, 0.5} do
-		ulash(Vector3.new(s * 1.15, s * 0.12, s * 1.15), CFrame.new(0, s * y, 0))
-	end
-	-- muz qanotlar
-	for _, t in {-1, 1} do
-		ulash(Vector3.new(s * 1.2, s * 0.15, s * 0.2),
-			CFrame.new(t * s, -s * 0.3, 0) * CFrame.Angles(0, 0, math.rad(-30 * t)))
-	end
-	return body
-end
+local son = 0
+prompt.Triggered:Connect(function()
+	if son >= 20 then return end -- lag bo'lmasligi uchun chegara
+	son += 1
 
-local function inventargaBer(player)
-	local tool = Instance.new("Tool")
-	tool.Name = "Frosted Lucky Block"
-	yasa(tool, 1.5, Vector3.zero)
-	local ochildi = false
-	tool.Activated:Connect(function()
-		if ochildi then return end
-		ochildi = true
-		local hum = tool.Parent:FindFirstChildOfClass("Humanoid")
-		if hum then hum.WalkSpeed = math.random(30, 80) end -- sovg'a: tezlik
-		tool:Destroy()
-	end)
-	tool.Parent = player.Backpack
-end
-
-local function yozuv(gui, text, color, y)
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 0.25)
-	t.Position = UDim2.fromScale(0, y)
-	t.BackgroundTransparency = 1
-	t.Text, t.TextColor3 = text, color
-	t.TextScaled, t.TextStrokeTransparency = true, 0
-	t.Font = Enum.Font.FredokaOne
-	t.Parent = gui
-	return t
-end
-
-while true do
-	local block = yasa(workspace, 6, Vector3.new(math.random(-40, 40), 8, math.random(-40, 40)))
-	block.Anchored = true -- havoda suzadi
-	for _, p in block:GetChildren() do
-		if p:IsA("BasePart") then p.Anchored = true end
-	end
-
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(10, 6)
-	gui.StudsOffset = Vector3.new(0, 7, 0)
-	gui.Parent = block
-	yozuv(gui, "Lucky Block", Color3.new(1, 1, 1), 0)
-	yozuv(gui, "FROSTED", KOK, 0.25)
-	local vaqt = yozuv(gui, "30:00", Color3.fromRGB(255, 220, 0), 0.5)
-	yozuv(gui, "$3M", Color3.fromRGB(60, 230, 80), 0.75)
-
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Olish"
-	prompt.RequiresLineOfSight = false
-	prompt.MaxActivationDistance = 15
-	prompt.Parent = block
-	prompt.Triggered:Connect(function(player)
-		if not block.Parent then return end
-		block:Destroy()
-		inventargaBer(player)
-	end)
-
-	for qoldi = 1800, 0, -1 do
-		if not block.Parent then break end
-		vaqt.Text = string.format("%02d:%02d", qoldi // 60, qoldi % 60)
-		task.wait(1)
-	end
-	block:Destroy()
-	task.wait(3)
-end
+	local nusxa = asl:Clone()
+	nusxa:FindFirstChildOfClass("Script"):Destroy()
+	nusxa:FindFirstChildOfClass("ProximityPrompt"):Destroy()
+	nusxa:PivotTo(asl:GetPivot() + Vector3.new(son * 8, 0, 0))
+	nusxa.Parent = workspace
+end)
